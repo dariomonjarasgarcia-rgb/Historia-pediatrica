@@ -11,266 +11,198 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
-# --- CAPA VISUAL REDISEÑADA (SIN CAMBIAR LA LÓGICA NI LOS FLUJOS) ---
+# --- ESTILO OSCURO CON ACENTOS TURQUESA / MENTA ---
 st.markdown("""
     <style>
-    :root {
-        --app-bg: #08111f;
-        --surface: #111e31;
-        --surface-raised: #16263d;
-        --surface-soft: #0d192a;
-        --line: #2a405a;
-        --text-main: #edf4fa;
-        --text-muted: #9aadc1;
-        --accent: #59d5c5;
-        --accent-deep: #2da9a4;
-        --blue: #83baf5;
-    }
-
-    /* Fondo y ancho: se conserva el layout original */
+    /* Fondo general y texto */
     .stApp {
-        background:
-            radial-gradient(ellipse at 12% 0%, rgba(54, 135, 143, .13), transparent 35%),
-            var(--app-bg);
-        color: var(--text-main);
+        background-color: #0b1220;
+        color: #e2e8f0;
     }
     .block-container {
-        padding-top: 1.15rem;
+        padding-top: 1rem;
         padding-bottom: 2.5rem;
-        max-width: 1180px;
+        max-width: 980px;
     }
 
-    /* Elementos superiores de Streamlit */
-    header[data-testid="stHeader"] {
-        background: rgba(8, 17, 31, .88);
-        height: 2.2rem;
-    }
+    /* Ocultar ruido visual de Streamlit */
+    header[data-testid="stHeader"] { background: transparent; height: 2.2rem; }
     div[data-testid="stToolbar"] { visibility: hidden; }
 
-    /* Marca */
+    /* Barra de marca */
     .brand-bar {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 1rem;
-        padding: .8rem .25rem 1rem;
-        border-bottom: 1px solid var(--line);
-        margin-bottom: 1.2rem;
+        padding: 0.7rem 0.25rem 0.9rem 0.25rem;
+        border-bottom: 1px solid #1e2d45;
+        margin-bottom: 1.1rem;
     }
     .brand-title {
-        font-size: 1.48rem;
-        font-weight: 850;
-        color: #f7fbff;
-        letter-spacing: -.045em;
+        font-size: 1.4rem;
+        font-weight: 800;
+        color: #f8fafc;
+        letter-spacing: -0.02em;
         margin: 0;
     }
-    .brand-title span { color: var(--accent); }
+    .brand-title span {
+        color: #4fd1c5;
+    }
     .brand-subtitle {
-        font-size: .78rem;
-        color: var(--text-muted);
-        font-weight: 600;
-        letter-spacing: .02em;
+        font-size: 0.78rem;
+        color: #94a3b8;
+        font-weight: 500;
     }
 
-    /* Tarjetas existentes */
+    /* Tarjetas oscuras */
     .card {
-        background: linear-gradient(145deg, rgba(22, 38, 61, .98), rgba(16, 30, 49, .98));
-        border: 1px solid var(--line);
-        border-radius: 16px;
-        padding: 1.15rem 1.25rem;
-        margin-bottom: 1rem;
-        box-shadow: 0 12px 30px rgba(0, 0, 0, .16);
+        background: #131e33;
+        border: 1px solid #24344d;
+        border-radius: 14px;
+        padding: 1.05rem 1.2rem;
+        margin-bottom: 0.9rem;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
     }
     .card-title {
-        color: #f5f9fd;
-        font-weight: 800;
-        font-size: 1rem;
-        margin-bottom: .8rem;
-        padding-bottom: .65rem;
-        border-bottom: 1px solid rgba(154, 173, 193, .16);
-        letter-spacing: -.015em;
+        color: #f8fafc;
+        font-weight: 700;
+        font-size: 0.98rem;
+        margin-bottom: 0.65rem;
+        padding-bottom: 0.45rem;
+        border-bottom: 1px solid #1e2d45;
     }
 
-    /* Banner de paciente: conserva las mismas clases y contenido */
+    /* Franja de paciente activo + badges */
     .patient-banner {
-        background: linear-gradient(115deg, #12343d 0%, #142a40 58%, #17243a 100%);
-        border: 1px solid #2b505c;
-        border-left: 4px solid var(--accent);
-        border-radius: 16px;
-        padding: .95rem 1.15rem;
-        margin: .8rem 0 1.15rem;
-        box-shadow: 0 10px 24px rgba(0, 0, 0, .13);
+        background: linear-gradient(135deg, #132238 0%, #0f1b2e 100%);
+        border: 1px solid #26415c;
+        border-left: 4px solid #4fd1c5;
+        border-radius: 14px;
+        padding: 0.85rem 1.1rem;
+        margin: 0.75rem 0 1rem 0;
     }
     .patient-name {
-        font-size: 1.18rem;
-        font-weight: 800;
-        color: #f7fbff;
-        margin-bottom: .45rem;
-        letter-spacing: -.025em;
+        font-size: 1.12rem;
+        font-weight: 700;
+        color: #f8fafc;
+        margin-bottom: 0.35rem;
     }
     .badge-row {
         display: flex;
         flex-wrap: wrap;
-        gap: .45rem;
+        gap: 0.45rem;
     }
     .badge {
         display: inline-block;
-        padding: .24rem .7rem;
+        padding: 0.2rem 0.65rem;
         border-radius: 999px;
-        font-size: .74rem;
-        font-weight: 700;
+        font-size: 0.76rem;
+        font-weight: 600;
     }
     .badge-mint {
-        background: rgba(89, 213, 197, .12);
-        color: #75e4d6;
-        border: 1px solid rgba(89, 213, 197, .34);
+        background: rgba(79, 209, 197, 0.16);
+        color: #4fd1c5;
+        border: 1px solid rgba(79, 209, 197, 0.35);
     }
     .badge-blue {
-        background: rgba(131, 186, 245, .12);
-        color: #a7d0ff;
-        border: 1px solid rgba(131, 186, 245, .3);
+        background: rgba(56, 189, 248, 0.14);
+        color: #7dd3fc;
+        border: 1px solid rgba(56, 189, 248, 0.3);
     }
     .badge-slate {
-        background: rgba(154, 173, 193, .11);
-        color: #c6d3df;
-        border: 1px solid rgba(154, 173, 193, .22);
+        background: rgba(148, 163, 184, 0.14);
+        color: #cbd5e1;
+        border: 1px solid rgba(148, 163, 184, 0.28);
     }
 
-    /* Signos vitales: conserva la cuadrícula y sus clases */
+    /* Mini-tarjetas de signos vitales */
     .vital-grid {
         display: grid;
         grid-template-columns: repeat(4, 1fr);
-        gap: .65rem;
-        margin: .7rem 0 .9rem;
+        gap: 0.55rem;
+        margin: 0.6rem 0 0.85rem 0;
     }
     .vital-card {
-        background: #0c1929;
-        border: 1px solid var(--line);
-        border-radius: 12px;
-        padding: .7rem .45rem;
+        background: #0f172a;
+        border: 1px solid #24344d;
+        border-radius: 10px;
+        padding: 0.55rem 0.4rem;
         text-align: center;
     }
     .vital-val {
-        font-size: 1.05rem;
-        font-weight: 800;
-        color: var(--accent);
+        font-size: 1rem;
+        font-weight: 700;
+        color: #4fd1c5;
     }
     .vital-lbl {
-        font-size: .7rem;
-        color: var(--text-muted);
-        margin-top: .18rem;
+        font-size: 0.7rem;
+        color: #94a3b8;
+        margin-top: 0.1rem;
+    }
+
+    /* Labels e inputs en modo oscuro */
+    label, .stMarkdown p, .stCaption, span {
+        color: #e2e8f0;
+    }
+    div[data-baseweb="input"] > div,
+    div[data-baseweb="textarea"] > div,
+    div[data-baseweb="select"] > div {
+        background-color: #0f172a !important;
+        border-color: #2c3e5a !important;
+        color: #f8fafc !important;
+        border-radius: 10px !important;
+    }
+    input, textarea {
+        color: #f8fafc !important;
+    }
+
+    /* Expanders */
+    div[data-testid="stExpander"] {
+        background: #131e33;
+        border: 1px solid #24344d;
+        border-radius: 12px;
+        overflow: hidden;
+    }
+    div[data-testid="stExpander"] summary {
+        color: #f8fafc !important;
         font-weight: 600;
     }
 
-    /* Tipografía y etiquetas */
-    label, .stMarkdown p, .stCaption {
-        color: var(--text-main) !important;
-    }
-    .stCaption, [data-testid="stCaptionContainer"] {
-        color: var(--text-muted) !important;
-    }
-
-    /* Campos: se mantienen los mismos widgets y sus valores */
-    div[data-baseweb="input"],
-    div[data-baseweb="base-input"],
-    div[data-baseweb="textarea"],
-    div[data-baseweb="select"] > div {
-        background-color: var(--surface-soft) !important;
-        border: 1px solid #304761 !important;
-        color: var(--text-main) !important;
-        border-radius: 10px !important;
-        box-shadow: none !important;
-    }
-    input, textarea,
-    div[data-baseweb="select"] span,
-    div[data-baseweb="select"] div {
-        color: #f3f7fb !important;
-        background-color: transparent !important;
-    }
-    input::placeholder, textarea::placeholder {
-        color: #71869d !important;
-    }
-    div[data-baseweb="select"] svg,
-    div[data-testid="stDateInput"] svg {
-        fill: #a8bacb !important;
-        color: #a8bacb !important;
-    }
-    ul[data-baseweb="menu"] {
-        background-color: var(--surface-raised) !important;
-        border: 1px solid var(--line) !important;
-    }
-    ul[data-baseweb="menu"] li { color: #f3f7fb !important; }
-    ul[data-baseweb="menu"] li:hover { background-color: #223852 !important; }
-
-    /* Expanders existentes */
-    div[data-testid="stExpander"] {
-        background: linear-gradient(145deg, #14243a, #101d30) !important;
-        border: 1px solid var(--line) !important;
-        border-radius: 13px !important;
-        overflow: hidden;
-    }
-    div[data-testid="stExpander"] summary,
-    div[data-testid="stExpander"] summary:hover,
-    div[data-testid="stExpander"] summary:focus {
-        background-color: transparent !important;
-        color: #f5f9fd !important;
-    }
-    div[data-testid="stExpander"] summary p,
-    div[data-testid="stExpander"] summary span,
-    div[data-testid="stExpander"] summary svg {
-        color: #f5f9fd !important;
-        fill: #f5f9fd !important;
-    }
-
-    /* Botones: mismas etiquetas, callbacks y acciones */
-    div.stButton > button,
-    div.stDownloadButton > button {
+    /* Botones */
+    div.stButton > button, div.stDownloadButton > button {
         border-radius: 10px;
-        font-weight: 750;
-        font-size: .9rem;
+        font-weight: 700;
+        font-size: 0.9rem;
         min-height: 2.55rem;
-        background: #1a2c44;
-        color: #f5f9fd;
-        border: 1px solid #35516d;
-        transition: all .16s ease;
-        box-shadow: 0 3px 10px rgba(0, 0, 0, .10);
+        background-color: #1a2842;
+        color: #f8fafc;
+        border: 1px solid #2e4263;
+        transition: all 0.15s ease;
     }
-    div.stButton > button:hover,
-    div.stDownloadButton > button:hover {
-        border-color: var(--accent);
-        color: var(--accent);
-        transform: translateY(-1px);
+    div.stButton > button:hover, div.stDownloadButton > button:hover {
+        border-color: #4fd1c5;
+        color: #4fd1c5;
     }
     div.stButton > button[kind="primary"],
     div.stDownloadButton > button[kind="primary"] {
-        background: linear-gradient(135deg, #69dfcf 0%, #39aaa8 100%);
-        color: #062327 !important;
+        background: linear-gradient(135deg, #4fd1c5 0%, #38b2ac 100%);
+        color: #062126 !important;
         border: none;
-        box-shadow: 0 6px 18px rgba(57, 170, 168, .18);
     }
     div.stButton > button[kind="primary"] p,
     div.stDownloadButton > button[kind="primary"] p {
-        color: #062327 !important;
-        font-weight: 800;
+        color: #062126 !important;
     }
     div.stButton > button[kind="primary"]:hover {
         filter: brightness(1.06);
-        color: #062327 !important;
+        color: #062126 !important;
     }
 
-    /* Radio, selectbox y separadores */
-    div[role="radiogroup"] label { color: var(--text-main) !important; }
-    hr { border-color: var(--line) !important; }
-
-    /* Adaptación móvil sin cambiar el orden de los módulos */
+    /* Ajuste en móvil para los signos vitales */
     @media (max-width: 640px) {
-        .block-container {
-            padding-left: .85rem;
-            padding-right: .85rem;
+        .vital-grid {
+            grid-template-columns: repeat(2, 1fr);
         }
-        .vital-grid { grid-template-columns: repeat(2, 1fr); }
-        .brand-title { font-size: 1.28rem; }
-        .patient-banner { padding: .8rem .9rem; }
     }
     </style>
 """, unsafe_allow_html=True)
