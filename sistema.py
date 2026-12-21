@@ -11,71 +11,198 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
-# --- ESTILO PROFESIONAL MINIMALISTA ---
+# --- ESTILO OSCURO CON ACENTOS TURQUESA / MENTA ---
 st.markdown("""
     <style>
-    .stApp { background-color: #f8fafc; color: #0f172a; }
-    .block-container { padding-top: 1rem; padding-bottom: 2rem; max-width: 980px; }
+    /* Fondo general y texto */
+    .stApp {
+        background-color: #0b1220;
+        color: #e2e8f0;
+    }
+    .block-container {
+        padding-top: 1rem;
+        padding-bottom: 2.5rem;
+        max-width: 980px;
+    }
 
-    /* Ocultar el ruido visual de la barra superior */
+    /* Ocultar ruido visual de Streamlit */
     header[data-testid="stHeader"] { background: transparent; height: 2.2rem; }
     div[data-testid="stToolbar"] { visibility: hidden; }
 
-    /* Barra de marca minimalista */
+    /* Barra de marca */
     .brand-bar {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 0.6rem 0.2rem 0.85rem 0.2rem;
-        border-bottom: 1px solid #e2e8f0;
-        margin-bottom: 1rem;
+        padding: 0.7rem 0.25rem 0.9rem 0.25rem;
+        border-bottom: 1px solid #1e2d45;
+        margin-bottom: 1.1rem;
     }
     .brand-title {
-        font-size: 1.35rem;
+        font-size: 1.4rem;
         font-weight: 800;
-        color: #0f172a;
+        color: #f8fafc;
         letter-spacing: -0.02em;
         margin: 0;
     }
     .brand-title span {
-        color: #0f62fe;
+        color: #4fd1c5;
     }
     .brand-subtitle {
         font-size: 0.78rem;
-        color: #64748b;
+        color: #94a3b8;
         font-weight: 500;
     }
 
-    /* Tarjetas limpias */
+    /* Tarjetas oscuras */
     .card {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 12px;
-        padding: 1rem 1.15rem;
-        margin-bottom: 0.85rem;
-        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+        background: #131e33;
+        border: 1px solid #24344d;
+        border-radius: 14px;
+        padding: 1.05rem 1.2rem;
+        margin-bottom: 0.9rem;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
     }
     .card-title {
-        color: #0f172a;
+        color: #f8fafc;
         font-weight: 700;
-        font-size: 0.95rem;
-        margin-bottom: 0.55rem;
+        font-size: 0.98rem;
+        margin-bottom: 0.65rem;
         padding-bottom: 0.45rem;
-        border-bottom: 1px solid #f1f5f9;
+        border-bottom: 1px solid #1e2d45;
     }
 
-    /* Botones e inputs limpios */
-    div.stButton > button, div.stDownloadButton > button {
-        border-radius: 8px;
-        font-weight: 600;
-        font-size: 0.9rem;
-        min-height: 2.5rem;
-        border: 1px solid #cbd5e1;
+    /* Franja de paciente activo + badges */
+    .patient-banner {
+        background: linear-gradient(135deg, #132238 0%, #0f1b2e 100%);
+        border: 1px solid #26415c;
+        border-left: 4px solid #4fd1c5;
+        border-radius: 14px;
+        padding: 0.85rem 1.1rem;
+        margin: 0.75rem 0 1rem 0;
     }
-    div.stButton > button[kind="primary"] {
-        background-color: #0f172a;
-        color: #ffffff;
+    .patient-name {
+        font-size: 1.12rem;
+        font-weight: 700;
+        color: #f8fafc;
+        margin-bottom: 0.35rem;
+    }
+    .badge-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+    }
+    .badge {
+        display: inline-block;
+        padding: 0.2rem 0.65rem;
+        border-radius: 999px;
+        font-size: 0.76rem;
+        font-weight: 600;
+    }
+    .badge-mint {
+        background: rgba(79, 209, 197, 0.16);
+        color: #4fd1c5;
+        border: 1px solid rgba(79, 209, 197, 0.35);
+    }
+    .badge-blue {
+        background: rgba(56, 189, 248, 0.14);
+        color: #7dd3fc;
+        border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .badge-slate {
+        background: rgba(148, 163, 184, 0.14);
+        color: #cbd5e1;
+        border: 1px solid rgba(148, 163, 184, 0.28);
+    }
+
+    /* Mini-tarjetas de signos vitales */
+    .vital-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0.55rem;
+        margin: 0.6rem 0 0.85rem 0;
+    }
+    .vital-card {
+        background: #0f172a;
+        border: 1px solid #24344d;
+        border-radius: 10px;
+        padding: 0.55rem 0.4rem;
+        text-align: center;
+    }
+    .vital-val {
+        font-size: 1rem;
+        font-weight: 700;
+        color: #4fd1c5;
+    }
+    .vital-lbl {
+        font-size: 0.7rem;
+        color: #94a3b8;
+        margin-top: 0.1rem;
+    }
+
+    /* Labels e inputs en modo oscuro */
+    label, .stMarkdown p, .stCaption, span {
+        color: #e2e8f0;
+    }
+    div[data-baseweb="input"] > div,
+    div[data-baseweb="textarea"] > div,
+    div[data-baseweb="select"] > div {
+        background-color: #0f172a !important;
+        border-color: #2c3e5a !important;
+        color: #f8fafc !important;
+        border-radius: 10px !important;
+    }
+    input, textarea {
+        color: #f8fafc !important;
+    }
+
+    /* Expanders */
+    div[data-testid="stExpander"] {
+        background: #131e33;
+        border: 1px solid #24344d;
+        border-radius: 12px;
+        overflow: hidden;
+    }
+    div[data-testid="stExpander"] summary {
+        color: #f8fafc !important;
+        font-weight: 600;
+    }
+
+    /* Botones */
+    div.stButton > button, div.stDownloadButton > button {
+        border-radius: 10px;
+        font-weight: 700;
+        font-size: 0.9rem;
+        min-height: 2.55rem;
+        background-color: #1a2842;
+        color: #f8fafc;
+        border: 1px solid #2e4263;
+        transition: all 0.15s ease;
+    }
+    div.stButton > button:hover, div.stDownloadButton > button:hover {
+        border-color: #4fd1c5;
+        color: #4fd1c5;
+    }
+    div.stButton > button[kind="primary"],
+    div.stDownloadButton > button[kind="primary"] {
+        background: linear-gradient(135deg, #4fd1c5 0%, #38b2ac 100%);
+        color: #062126 !important;
         border: none;
+    }
+    div.stButton > button[kind="primary"] p,
+    div.stDownloadButton > button[kind="primary"] p {
+        color: #062126 !important;
+    }
+    div.stButton > button[kind="primary"]:hover {
+        filter: brightness(1.06);
+        color: #062126 !important;
+    }
+
+    /* Ajuste en móvil para los signos vitales */
+    @media (max-width: 640px) {
+        .vital-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
     }
     </style>
 """, unsafe_allow_html=True)
@@ -205,6 +332,7 @@ if not st.session_state.user:
         </div>
     """, unsafe_allow_html=True)
 
+    st.markdown('<div class="card"><div class="card-title">Acceso Médico</div>', unsafe_allow_html=True)
     modo = st.radio("Acceso", ["Iniciar sesión", "Crear cuenta nueva"], horizontal=True, label_visibility="collapsed")
     email = st.text_input("Correo electrónico")
     password = st.text_input("Contraseña", type="password")
@@ -224,12 +352,12 @@ if not st.session_state.user:
                 st.success("✅ Cuenta creada. Si Supabase pide confirmar correo, revísalo y luego inicia sesión.")
             except Exception as e:
                 st.error(f"Error al registrarse: {e}")
+    st.markdown('</div>', unsafe_allow_html=True)
     st.stop()
 
 
 # --- USUARIO AUTENTICADO ---
 user_id = st.session_state.user.id
-user_email = st.session_state.user.email
 
 st.markdown("""
     <div class="brand-bar">
@@ -238,7 +366,7 @@ st.markdown("""
     </div>
 """, unsafe_allow_html=True)
 
-# Menú compacto (no se corta en celular)
+# Menú compacto
 col_nav1, col_nav2 = st.columns([3, 1])
 seccion = col_nav1.selectbox(
     "Sección",
@@ -255,11 +383,21 @@ if col_nav2.button("Salir", use_container_width=True):
 resp_pac = supabase.table("pacientes").select("*").eq("user_id", user_id).order("updated_at", desc=True).execute()
 pacientes = resp_pac.data or []
 
-# Si hay paciente activo, mostrar una franja discreta
+# Franja con badges del paciente activo
 p_act = st.session_state.paciente_activo
 if p_act:
     f_nac_p = date.fromisoformat(p_act["fecha_nacimiento"]) if p_act.get("fecha_nacimiento") else None
-    st.info(f"**Paciente activo:** {p_act['nombre']} ({calcular_edad(f_nac_p)})")
+    st.markdown(f"""
+        <div class="patient-banner">
+            <div class="patient-name">{p_act['nombre']}</div>
+            <div class="badge-row">
+                <span class="badge badge-mint">● Activo</span>
+                <span class="badge badge-blue">{calcular_edad(f_nac_p)}</span>
+                <span class="badge badge-slate">{p_act.get('sexo') or '-'}</span>
+                <span class="badge badge-slate">Tel: {p_act.get('telefono') or '-'}</span>
+            </div>
+        </div>
+    """, unsafe_allow_html=True)
 
 
 # ==========================================
@@ -283,7 +421,6 @@ if seccion == "👥 Mis Pacientes":
             c1.write(f"**{p['nombre']}** — {calcular_edad(f_nac_i)} • Tel: {p.get('telefono') or '-'}")
             if c2.button("Abrir", key=f"open_{p['id']}", use_container_width=True):
                 st.session_state.paciente_activo = p
-                st.success(f"Expediente de {p['nombre']} abierto. Cambia de sección arriba.")
                 st.rerun()
     st.markdown('</div>', unsafe_allow_html=True)
 
@@ -391,8 +528,15 @@ elif seccion == "📝 Notas de Evolución":
         if not notas:
             st.caption("Sin notas de evolución registradas aún.")
         for n in notas:
-            with st.expander(f"📅 {n['fecha']}  •  Peso: {n.get('peso') or '-'} kg  •  { (n.get('analisis') or '')[:40] }"):
-                st.write(f"**Signos:** Temp {n.get('temp') or '-'} | FC {n.get('fc') or '-'} | FR {n.get('fr') or '-'} | SatO2 {n.get('sat') or '-'}%")
+            with st.expander(f"📅 {n['fecha']}  •  Peso: {n.get('peso') or '-'} kg  •  {(n.get('analisis') or '')[:40]}"):
+                st.markdown(f"""
+                    <div class="vital-grid">
+                        <div class="vital-card"><div class="vital-val">{n.get('temp') or '-'}</div><div class="vital-lbl">Temp °C</div></div>
+                        <div class="vital-card"><div class="vital-val">{n.get('fc') or '-'}</div><div class="vital-lbl">FC lpm</div></div>
+                        <div class="vital-card"><div class="vital-val">{n.get('fr') or '-'}</div><div class="vital-lbl">FR rpm</div></div>
+                        <div class="vital-card"><div class="vital-val">{n.get('sat') or '-'}%</div><div class="vital-lbl">SatO₂</div></div>
+                    </div>
+                """, unsafe_allow_html=True)
                 st.write(f"**S:** {n.get('subjetivo') or '-'}")
                 st.write(f"**O:** {n.get('objetivo') or '-'}")
                 st.write(f"**A:** {n.get('analisis') or '-'}")
