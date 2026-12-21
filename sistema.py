@@ -312,13 +312,36 @@ def generar_pdf_expediente(p: dict, notas: list, vacunas: list) -> bytes:
     hc = p.get("datos_hc") or {}
     bloque("2. HISTORIA CLÍNICA INICIAL")
     for k, label in [
+        ("ahf", "Antecedentes heredofamiliares (AHF)"),
         ("perinatales", "Antecedentes perinatales"),
-        ("ahf", "Antecedentes heredofamiliares"),
+        ("apnp", "Antecedentes personales no patológicos (APNP)"),
+        ("app", "Antecedentes personales patológicos (APP)"),
         ("motivo", "Motivo / Padecimiento actual"),
+        ("ipas", "Interrogatorio por aparatos y sistemas (IPAS)"),
+    ]:
+        if hc.get(k):
+            linea(label, hc.get(k))
+
+    # Somatometría y Signos Vitales iniciales en PDF
+    som_sv = [
+        f"Peso: {hc.get('hc_peso') or '-'} kg",
+        f"Talla: {hc.get('hc_talla') or '-'} cm",
+        f"PC: {hc.get('hc_pc') or '-'} cm",
+        f"Temp: {hc.get('hc_temp') or '-'} C",
+        f"FC: {hc.get('hc_fc') or '-'} lpm",
+        f"FR: {hc.get('hc_fr') or '-'} rpm",
+        f"TA: {hc.get('hc_ta') or '-'} mmHg",
+        f"SatO2: {hc.get('hc_sat') or '-'} %",
+    ]
+    if any(hc.get(k) for k in ("hc_peso", "hc_talla", "hc_pc", "hc_temp", "hc_fc", "hc_fr", "hc_ta", "hc_sat")):
+        linea("Somatometría y signos vitales", " | ".join(som_sv))
+
+    for k, label in [
         ("exploracion", "Exploración física"),
-        ("auxiliares", "Auxiliares"),
+        ("auxiliares", "Auxiliares de diagnóstico"),
         ("dx", "Impresión diagnóstica"),
-        ("plan", "Plan inicial"),
+        ("plan", "Plan terapéutico inicial"),
+        ("pronostico", "Pronóstico"),
     ]:
         if hc.get(k):
             linea(label, hc.get(k))
@@ -397,7 +420,7 @@ st.markdown("""
     </div>
 """, unsafe_allow_html=True)
 
-# Menú compacto con botones (adiós al desplegable blanco)
+# Menú compacto con botones
 n1, n2, n3 = st.columns(3)
 if n1.button("👥 Pacientes", use_container_width=True, type="primary" if st.session_state.seccion == "👥 Mis Pacientes" else "secondary"):
     st.session_state.seccion = "👥 Mis Pacientes"
@@ -553,19 +576,53 @@ elif seccion == "📋 Historia Clínica":
     else:
         hc = p_act.get("datos_hc") or {}
         st.markdown('<div class="card"><div class="card-title">Historia Clínica Inicial</div>', unsafe_allow_html=True)
+        ahf = st.text_area("Antecedentes heredofamiliares (AHF)", value=hc.get("ahf", ""), height=80)
         perinatales = st.text_area("Antecedentes perinatales (G/P/A, parto, APGAR, Silverman, RN)", value=hc.get("perinatales", ""), height=90)
-        ahf = st.text_area("Antecedentes heredofamiliares", value=hc.get("ahf", ""), height=80)
+        apnp = st.text_area("Antecedentes personales no patológicos (APNP: alimentación, desarrollo, vivienda, higiene)", value=hc.get("apnp", ""), height=90)
+        app = st.text_area("Antecedentes personales patológicos (APP: alergias, cirugías, hospitalizaciones, transfusiones, fármacos)", value=hc.get("app", ""), height=90)
         motivo = st.text_area("Motivo de consulta / Padecimiento actual", value=hc.get("motivo", ""), height=90)
+        ipas = st.text_area("Interrogatorio por aparatos y sistemas (IPAS)", value=hc.get("ipas", ""), height=85)
+
+        st.markdown("**Somatometría y signos vitales**")
+        s1, s2, s3, s4 = st.columns(4)
+        hc_peso = s1.text_input("Peso (kg)", value=hc.get("hc_peso", ""))
+        hc_talla = s2.text_input("Talla (cm)", value=hc.get("hc_talla", ""))
+        hc_pc = s3.text_input("PC (cm)", value=hc.get("hc_pc", ""))
+        hc_temp = s4.text_input("Temp (°C)", value=hc.get("hc_temp", ""))
+
+        s5, s6, s7, s8 = st.columns(4)
+        hc_fc = s5.text_input("FC (lpm)", value=hc.get("hc_fc", ""))
+        hc_fr = s6.text_input("FR (rpm)", value=hc.get("hc_fr", ""))
+        hc_ta = s7.text_input("TA (mmHg)", value=hc.get("hc_ta", ""))
+        hc_sat = s8.text_input("SatO2 (%)", value=hc.get("hc_sat", ""))
+
         exploracion = st.text_area("Exploración física", value=hc.get("exploracion", ""), height=100)
         auxiliares = st.text_area("Auxiliares de diagnóstico (Lab / Gabinete)", value=hc.get("auxiliares", ""), height=80)
         dx = st.text_area("Impresión diagnóstica", value=hc.get("dx", ""), height=80)
         plan = st.text_area("Plan terapéutico inicial", value=hc.get("plan", ""), height=100)
+        pronostico = st.text_area("Pronóstico", value=hc.get("pronostico", ""), height=68)
 
         if st.button("💾 Guardar Historia Clínica", type="primary", use_container_width=True):
             nuevo_hc = {
-                "perinatales": perinatales, "ahf": ahf, "motivo": motivo,
-                "exploracion": exploracion, "auxiliares": auxiliares,
-                "dx": dx, "plan": plan
+                "ahf": ahf,
+                "perinatales": perinatales,
+                "apnp": apnp,
+                "app": app,
+                "motivo": motivo,
+                "ipas": ipas,
+                "hc_peso": hc_peso,
+                "hc_talla": hc_talla,
+                "hc_pc": hc_pc,
+                "hc_temp": hc_temp,
+                "hc_fc": hc_fc,
+                "hc_fr": hc_fr,
+                "hc_ta": hc_ta,
+                "hc_sat": hc_sat,
+                "exploracion": exploracion,
+                "auxiliares": auxiliares,
+                "dx": dx,
+                "plan": plan,
+                "pronostico": pronostico,
             }
             supabase.table("pacientes").update({"datos_hc": nuevo_hc}).eq("id", p_act["id"]).execute()
             st.session_state.paciente_activo["datos_hc"] = nuevo_hc
