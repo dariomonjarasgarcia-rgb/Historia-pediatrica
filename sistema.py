@@ -11,34 +11,39 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
-# --- ESTILO COMPACTO Y RESPONSIVO PARA CELULAR ---
+# --- ESTILO PROFESIONAL MINIMALISTA ---
 st.markdown("""
     <style>
-    .stApp { background-color: #f3f6fa; }
-    .block-container { padding-top: 1.2rem; padding-bottom: 2rem; max-width: 1100px; }
+    .stApp { background-color: #f8fafc; color: #0f172a; }
+    .block-container { padding-top: 1rem; padding-bottom: 2rem; max-width: 980px; }
 
-    /* Ocultar un poco el ruido visual superior */
-    header[data-testid="stHeader"] { background: rgba(243, 246, 250, 0.85); }
+    /* Ocultar el ruido visual de la barra superior */
+    header[data-testid="stHeader"] { background: transparent; height: 2.2rem; }
+    div[data-testid="stToolbar"] { visibility: hidden; }
 
-    /* Encabezado compacto */
-    .darx-header {
-        background: linear-gradient(135deg, #0b3954 0%, #0f62fe 100%);
-        color: white;
-        padding: 0.9rem 1.2rem;
-        border-radius: 12px;
-        margin-bottom: 0.9rem;
-        box-shadow: 0 4px 12px rgba(11, 57, 84, 0.14);
+    /* Barra de marca minimalista */
+    .brand-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.6rem 0.2rem 0.85rem 0.2rem;
+        border-bottom: 1px solid #e2e8f0;
+        margin-bottom: 1rem;
     }
-    .darx-header h2 {
-        color: #ffffff !important;
+    .brand-title {
+        font-size: 1.35rem;
+        font-weight: 800;
+        color: #0f172a;
+        letter-spacing: -0.02em;
         margin: 0;
-        font-size: 1.25rem;
-        font-weight: 700;
     }
-    .darx-header p {
-        color: #dbeafe;
-        margin: 0.15rem 0 0 0;
-        font-size: 0.82rem;
+    .brand-title span {
+        color: #0f62fe;
+    }
+    .brand-subtitle {
+        font-size: 0.78rem;
+        color: #64748b;
+        font-weight: 500;
     }
 
     /* Tarjetas limpias */
@@ -46,24 +51,31 @@ st.markdown("""
         background: #ffffff;
         border: 1px solid #e2e8f0;
         border-radius: 12px;
-        padding: 1rem 1.1rem;
-        margin-bottom: 0.8rem;
-        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+        padding: 1rem 1.15rem;
+        margin-bottom: 0.85rem;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
     }
     .card-title {
-        color: #0b3954;
+        color: #0f172a;
         font-weight: 700;
-        font-size: 1rem;
-        border-left: 4px solid #0f62fe;
-        padding-left: 8px;
-        margin-bottom: 0.6rem;
+        font-size: 0.95rem;
+        margin-bottom: 0.55rem;
+        padding-bottom: 0.45rem;
+        border-bottom: 1px solid #f1f5f9;
     }
 
-    /* Botones más cómodos en celular */
+    /* Botones e inputs limpios */
     div.stButton > button, div.stDownloadButton > button {
-        border-radius: 10px;
+        border-radius: 8px;
         font-weight: 600;
-        min-height: 2.6rem;
+        font-size: 0.9rem;
+        min-height: 2.5rem;
+        border: 1px solid #cbd5e1;
+    }
+    div.stButton > button[kind="primary"] {
+        background-color: #0f172a;
+        color: #ffffff;
+        border: none;
     }
     </style>
 """, unsafe_allow_html=True)
@@ -187,9 +199,11 @@ if "paciente_activo" not in st.session_state:
 # --- PANTALLA DE LOGIN / REGISTRO ---
 if not st.session_state.user:
     st.markdown("""
-        <div class="darx-header">
-            <h2>🩺 DarxPed</h2>
-            <p>Expediente Pediátrico Digital • Inicia sesión para acceder a tus pacientes</p>
+        <div class="brand-bar">
+            <div>
+                <div class="brand-title">Darx<span>Ped</span></div>
+                <div class="brand-subtitle">Expediente Pediátrico Digital</div>
+            </div>
         </div>
     """, unsafe_allow_html=True)
 
@@ -219,10 +233,10 @@ if not st.session_state.user:
 user_id = st.session_state.user.id
 user_email = st.session_state.user.email
 
-st.markdown(f"""
-    <div class="darx-header">
-        <h2>🩺 DarxPed — Consultorio</h2>
-        <p>Médico: {user_email} &nbsp;|&nbsp; {date.today().strftime('%d/%m/%Y')}</p>
+st.markdown("""
+    <div class="brand-bar">
+        <div class="brand-title">Darx<span>Ped</span></div>
+        <div class="brand-subtitle">Consultorio</div>
     </div>
 """, unsafe_allow_html=True)
 
