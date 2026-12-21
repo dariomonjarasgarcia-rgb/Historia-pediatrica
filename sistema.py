@@ -140,39 +140,69 @@ st.markdown("""
         margin-top: 0.1rem;
     }
 
-    /* Labels e inputs en modo oscuro */
-    label, .stMarkdown p, .stCaption, span {
-        color: #e2e8f0;
+    /* Labels en modo oscuro */
+    label, .stMarkdown p, .stCaption {
+        color: #e2e8f0 !important;
     }
-    div[data-baseweb="input"] > div,
-    div[data-baseweb="textarea"] > div,
+
+    /* Inputs, textareas y selectboxes con fondo oscuro real */
+    div[data-baseweb="input"],
+    div[data-baseweb="base-input"],
+    div[data-baseweb="textarea"],
     div[data-baseweb="select"] > div {
         background-color: #0f172a !important;
         border-color: #2c3e5a !important;
         color: #f8fafc !important;
         border-radius: 10px !important;
     }
-    input, textarea {
+    input, textarea, div[data-baseweb="select"] span, div[data-baseweb="select"] div {
         color: #f8fafc !important;
+        background-color: transparent !important;
+    }
+    input::placeholder, textarea::placeholder {
+        color: #64748b !important;
+    }
+    div[data-baseweb="select"] svg,
+    div[data-testid="stDateInput"] svg {
+        fill: #94a3b8 !important;
+        color: #94a3b8 !important;
+    }
+    ul[data-baseweb="menu"] {
+        background-color: #131e33 !important;
+        border: 1px solid #24344d !important;
+    }
+    ul[data-baseweb="menu"] li {
+        color: #f8fafc !important;
+    }
+    ul[data-baseweb="menu"] li:hover {
+        background-color: #1e2d45 !important;
     }
 
-    /* Expanders */
+    /* Expanders (encabezado oscuro) */
     div[data-testid="stExpander"] {
-        background: #131e33;
-        border: 1px solid #24344d;
-        border-radius: 12px;
+        background-color: #131e33 !important;
+        border: 1px solid #24344d !important;
+        border-radius: 12px !important;
         overflow: hidden;
     }
-    div[data-testid="stExpander"] summary {
+    div[data-testid="stExpander"] summary,
+    div[data-testid="stExpander"] summary:hover,
+    div[data-testid="stExpander"] summary:focus {
+        background-color: #131e33 !important;
         color: #f8fafc !important;
-        font-weight: 600;
+    }
+    div[data-testid="stExpander"] summary p,
+    div[data-testid="stExpander"] summary span,
+    div[data-testid="stExpander"] summary svg {
+        color: #f8fafc !important;
+        fill: #f8fafc !important;
     }
 
     /* Botones */
     div.stButton > button, div.stDownloadButton > button {
         border-radius: 10px;
         font-weight: 700;
-        font-size: 0.9rem;
+        font-size: 0.88rem;
         min-height: 2.55rem;
         background-color: #1a2842;
         color: #f8fafc;
@@ -198,7 +228,6 @@ st.markdown("""
         color: #062126 !important;
     }
 
-    /* Ajuste en móvil para los signos vitales */
     @media (max-width: 640px) {
         .vital-grid {
             grid-template-columns: repeat(2, 1fr);
@@ -322,6 +351,8 @@ if "user" not in st.session_state:
     st.session_state.user = None
 if "paciente_activo" not in st.session_state:
     st.session_state.paciente_activo = None
+if "seccion" not in st.session_state:
+    st.session_state.seccion = "👥 Mis Pacientes"
 
 # --- PANTALLA DE LOGIN / REGISTRO ---
 if not st.session_state.user:
@@ -366,18 +397,32 @@ st.markdown("""
     </div>
 """, unsafe_allow_html=True)
 
-# Menú compacto
-col_nav1, col_nav2 = st.columns([3, 1])
-seccion = col_nav1.selectbox(
-    "Sección",
-    ["👥 Mis Pacientes", "📋 Historia Clínica", "📝 Notas de Evolución", "💉 Vacunas", "📄 Exportar PDF"],
-    label_visibility="collapsed"
-)
-if col_nav2.button("Salir", use_container_width=True):
+# Menú compacto con botones (adiós al desplegable blanco)
+n1, n2, n3 = st.columns(3)
+if n1.button("👥 Pacientes", use_container_width=True, type="primary" if st.session_state.seccion == "👥 Mis Pacientes" else "secondary"):
+    st.session_state.seccion = "👥 Mis Pacientes"
+    st.rerun()
+if n2.button("📋 Historia", use_container_width=True, type="primary" if st.session_state.seccion == "📋 Historia Clínica" else "secondary"):
+    st.session_state.seccion = "📋 Historia Clínica"
+    st.rerun()
+if n3.button("📝 Notas", use_container_width=True, type="primary" if st.session_state.seccion == "📝 Notas de Evolución" else "secondary"):
+    st.session_state.seccion = "📝 Notas de Evolución"
+    st.rerun()
+
+n4, n5, n6 = st.columns(3)
+if n4.button("💉 Vacunas", use_container_width=True, type="primary" if st.session_state.seccion == "💉 Vacunas" else "secondary"):
+    st.session_state.seccion = "💉 Vacunas"
+    st.rerun()
+if n5.button("📄 PDF", use_container_width=True, type="primary" if st.session_state.seccion == "📄 Exportar PDF" else "secondary"):
+    st.session_state.seccion = "📄 Exportar PDF"
+    st.rerun()
+if n6.button("Salir", use_container_width=True):
     supabase.auth.sign_out()
     st.session_state.user = None
     st.session_state.paciente_activo = None
     st.rerun()
+
+seccion = st.session_state.seccion
 
 # Cargar pacientes del médico
 resp_pac = supabase.table("pacientes").select("*").eq("user_id", user_id).order("updated_at", desc=True).execute()
@@ -421,8 +466,49 @@ if seccion == "👥 Mis Pacientes":
             c1.write(f"**{p['nombre']}** — {calcular_edad(f_nac_i)} • Tel: {p.get('telefono') or '-'}")
             if c2.button("Abrir", key=f"open_{p['id']}", use_container_width=True):
                 st.session_state.paciente_activo = p
+                st.session_state.seccion = "📋 Historia Clínica"
                 st.rerun()
     st.markdown('</div>', unsafe_allow_html=True)
+
+    # Editar o eliminar paciente activo
+    if p_act:
+        with st.expander(f"✏️ Editar o eliminar a {p_act['nombre']}"):
+            e_nombre = st.text_input("Nombre completo *", value=p_act.get("nombre", ""), key="ed_nom")
+            c1, c2 = st.columns(2)
+            fn_val = date.fromisoformat(p_act["fecha_nacimiento"]) if p_act.get("fecha_nacimiento") else date(2022, 1, 1)
+            e_fnac = c1.date_input("Fecha de nacimiento", value=fn_val, max_value=date.today(), key="ed_fnac")
+            e_sexo = c2.selectbox("Sexo", ["Masculino", "Femenino"], index=0 if p_act.get("sexo") == "Masculino" else 1, key="ed_sexo")
+            e_tutor = st.text_input("Nombre del tutor", value=p_act.get("tutor") or "", key="ed_tut")
+            c3, c4 = st.columns(2)
+            e_par = c3.text_input("Parentesco", value=p_act.get("parentesco") or "", key="ed_par")
+            e_tel = c4.text_input("Teléfono", value=p_act.get("telefono") or "", key="ed_tel")
+            e_dom = st.text_area("Domicilio", value=p_act.get("domicilio") or "", height=68, key="ed_dom")
+
+            if st.button("Guardar cambios", type="primary", use_container_width=True):
+                datos_act = {
+                    "nombre": e_nombre.strip(),
+                    "fecha_nacimiento": str(e_fnac),
+                    "sexo": e_sexo,
+                    "tutor": e_tutor,
+                    "parentesco": e_par,
+                    "telefono": e_tel,
+                    "domicilio": e_dom,
+                }
+                res = supabase.table("pacientes").update(datos_act).eq("id", p_act["id"]).execute()
+                if res.data:
+                    st.session_state.paciente_activo = res.data[0]
+                    st.success("✅ Datos del paciente actualizados.")
+                    st.rerun()
+
+            st.divider()
+            confirmar_del = st.checkbox("Confirmo que deseo eliminar este paciente y sus registros", key="chk_del")
+            if st.button("🗑️ Eliminar paciente", use_container_width=True, disabled=not confirmar_del):
+                supabase.table("notas_evolucion").delete().eq("paciente_id", p_act["id"]).execute()
+                supabase.table("vacunas").delete().eq("paciente_id", p_act["id"]).execute()
+                supabase.table("pacientes").delete().eq("id", p_act["id"]).execute()
+                st.session_state.paciente_activo = None
+                st.success("Paciente eliminado.")
+                st.rerun()
 
     with st.expander("➕ Registrar nuevo paciente"):
         n_nombre = st.text_input("Nombre completo *")
@@ -453,6 +539,7 @@ if seccion == "👥 Mis Pacientes":
                 res = supabase.table("pacientes").insert(nuevo).execute()
                 if res.data:
                     st.session_state.paciente_activo = res.data[0]
+                    st.session_state.seccion = "📋 Historia Clínica"
                     st.success("✅ Paciente creado y seleccionado.")
                     st.rerun()
 
@@ -462,7 +549,7 @@ if seccion == "👥 Mis Pacientes":
 # ==========================================
 elif seccion == "📋 Historia Clínica":
     if not p_act:
-        st.warning("Primero selecciona o crea un paciente en **👥 Mis Pacientes**.")
+        st.warning("Primero selecciona o crea un paciente en **👥 Pacientes**.")
     else:
         hc = p_act.get("datos_hc") or {}
         st.markdown('<div class="card"><div class="card-title">Historia Clínica Inicial</div>', unsafe_allow_html=True)
@@ -491,7 +578,7 @@ elif seccion == "📋 Historia Clínica":
 # ==========================================
 elif seccion == "📝 Notas de Evolución":
     if not p_act:
-        st.warning("Primero selecciona un paciente en **👥 Mis Pacientes**.")
+        st.warning("Primero selecciona un paciente en **👥 Pacientes**.")
     else:
         with st.expander("➕ Agregar nueva nota de evolución", expanded=True):
             c1, c2, c3 = st.columns(3)
@@ -548,7 +635,7 @@ elif seccion == "📝 Notas de Evolución":
 # ==========================================
 elif seccion == "💉 Vacunas":
     if not p_act:
-        st.warning("Primero selecciona un paciente en **👥 Mis Pacientes**.")
+        st.warning("Primero selecciona un paciente en **👥 Pacientes**.")
     else:
         with st.expander("➕ Registrar vacuna o dosis", expanded=True):
             v_bio = st.selectbox("Biológico", [
@@ -590,7 +677,7 @@ elif seccion == "💉 Vacunas":
 # ==========================================
 elif seccion == "📄 Exportar PDF":
     if not p_act:
-        st.warning("Primero selecciona un paciente en **👥 Mis Pacientes**.")
+        st.warning("Primero selecciona un paciente en **👥 Pacientes**.")
     else:
         notas = supabase.table("notas_evolucion").select("*").eq("paciente_id", p_act["id"]).order("fecha", desc=True).execute().data or []
         vacunas = supabase.table("vacunas").select("*").eq("paciente_id", p_act["id"]).order("created_at", desc=True).execute().data or []
