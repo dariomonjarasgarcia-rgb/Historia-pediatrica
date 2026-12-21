@@ -5,7 +5,7 @@ from datetime import date
 
 # --- CONFIGURACIÓN DE PÁGINA ---
 st.set_page_config(
-    page_title="DarxPed | Expediente Pediátrico",
+    page_title="ECE Pediátrico | Expediente Electrónico",
     page_icon="🩺",
     layout="wide",
     initial_sidebar_state="collapsed"
@@ -125,7 +125,7 @@ def generar_pdf_expediente(p: dict, notas: list, vacunas: list) -> bytes:
     pdf.set_y(5)
     pdf.set_text_color(255, 255, 255)
     pdf.set_font("Arial", "B", 13)
-    pdf.cell(0, 6, limpiar_pdf("DARXPED  |  EXPEDIENTE PEDIÁTRICO"), ln=True, align="C")
+    pdf.cell(0, 6, limpiar_pdf("ECE PEDIÁTRICO  |  EXPEDIENTE ELECTRÓNICO"), ln=True, align="C")
     pdf.set_font("Arial", "", 8)
     pdf.cell(0, 4.5, limpiar_pdf(f"Fecha de impresión: {date.today().strftime('%d/%m/%Y')}"), ln=True, align="C")
     pdf.set_text_color(20, 20, 20)
@@ -200,10 +200,8 @@ if "paciente_activo" not in st.session_state:
 if not st.session_state.user:
     st.markdown("""
         <div class="brand-bar">
-            <div>
-                <div class="brand-title">Darx<span>Ped</span></div>
-                <div class="brand-subtitle">Expediente Pediátrico Digital</div>
-            </div>
+            <div class="brand-title">ECE <span>Pediátrico</span></div>
+            <div class="brand-subtitle">Expediente Electrónico</div>
         </div>
     """, unsafe_allow_html=True)
 
@@ -235,8 +233,8 @@ user_email = st.session_state.user.email
 
 st.markdown("""
     <div class="brand-bar">
-        <div class="brand-title">Darx<span>Ped</span></div>
-        <div class="brand-subtitle">Consultorio</div>
+        <div class="brand-title">ECE <span>Pediátrico</span></div>
+        <div class="brand-subtitle">Expediente Electrónico</div>
     </div>
 """, unsafe_allow_html=True)
 
@@ -457,7 +455,7 @@ elif seccion == "📄 Exportar PDF":
         st.download_button(
             label=f"📥 Descargar Expediente PDF — {p_act['nombre']}",
             data=pdf_bytes,
-            file_name=f"DarxPed_{p_act['nombre'].replace(' ', '_')}_{date.today()}.pdf",
+            file_name=f"ECE_Pediatrico_{p_act['nombre'].replace(' ', '_')}_{date.today()}.pdf",
             mime="application/pdf",
             type="primary",
             use_container_width=True
