@@ -1,452 +1,450 @@
 import streamlit as st
+from supabase import create_client, Client
 from fpdf import FPDF
 from datetime import date
 
 # --- CONFIGURACIÓN DE PÁGINA ---
 st.set_page_config(
-    page_title="DarxPed | Historia Clínica Pediátrica",
+    page_title="DarxPed | Expediente Pediátrico",
     page_icon="🩺",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="collapsed"
 )
 
-# --- ESTILO VISUAL MODERNO (DARXPED) ---
+# --- ESTILO COMPACTO Y RESPONSIVO PARA CELULAR ---
 st.markdown("""
     <style>
-    /* Fondo general limpio */
-    .stApp {
-        background-color: #f3f6fa;
-        font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-    }
+    .stApp { background-color: #f3f6fa; }
+    .block-container { padding-top: 1.2rem; padding-bottom: 2rem; max-width: 1100px; }
 
-    /* Encabezado principal tipo banner */
-    .hero-card {
+    /* Ocultar un poco el ruido visual superior */
+    header[data-testid="stHeader"] { background: rgba(243, 246, 250, 0.85); }
+
+    /* Encabezado compacto */
+    .darx-header {
         background: linear-gradient(135deg, #0b3954 0%, #0f62fe 100%);
         color: white;
-        padding: 1.4rem 1.8rem;
-        border-radius: 14px;
-        margin-bottom: 1.2rem;
-        box-shadow: 0 6px 18px rgba(11, 57, 84, 0.16);
+        padding: 0.9rem 1.2rem;
+        border-radius: 12px;
+        margin-bottom: 0.9rem;
+        box-shadow: 0 4px 12px rgba(11, 57, 84, 0.14);
     }
-    .hero-card h1 {
+    .darx-header h2 {
         color: #ffffff !important;
         margin: 0;
-        font-size: 1.85rem;
+        font-size: 1.25rem;
         font-weight: 700;
-        letter-spacing: -0.3px;
     }
-    .hero-card p {
+    .darx-header p {
         color: #dbeafe;
-        margin: 0.35rem 0 0 0;
-        font-size: 0.95rem;
+        margin: 0.15rem 0 0 0;
+        font-size: 0.82rem;
     }
 
-    /* Barra lateral */
-    section[data-testid="stSidebar"] {
-        background-color: #ffffff;
-        border-right: 1px solid #e2e8f0;
-    }
-    section[data-testid="stSidebar"] h2 {
-        color: #0b3954;
-        font-size: 1.05rem;
-        font-weight: 700;
-        border-bottom: 2px solid #e2e8f0;
-        padding-bottom: 0.35rem;
-    }
-
-    /* Pestañas modernas */
-    .stTabs [data-baseweb="tab-list"] {
-        gap: 6px;
-        background-color: #ffffff;
-        padding: 8px 10px;
-        border-radius: 12px;
+    /* Tarjetas limpias */
+    .card {
+        background: #ffffff;
         border: 1px solid #e2e8f0;
-        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-    }
-    .stTabs [data-baseweb="tab"] {
-        background-color: #f1f5f9;
-        border-radius: 8px;
-        padding: 8px 14px;
-        color: #334155;
-        font-weight: 600;
-        font-size: 0.88rem;
-        border: none;
-    }
-    .stTabs [data-baseweb="tab"]:hover {
-        background-color: #e2e8f0;
-        color: #0b3954;
-    }
-    .stTabs [aria-selected="true"] {
-        background-color: #0b3954 !important;
-        color: #ffffff !important;
-    }
-
-    /* Tarjetas de sección */
-    .section-card {
-        background-color: #ffffff;
-        padding: 1.1rem 1.3rem 0.6rem 1.3rem;
         border-radius: 12px;
-        border: 1px solid #e2e8f0;
-        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
-        margin-bottom: 0.9rem;
+        padding: 1rem 1.1rem;
+        margin-bottom: 0.8rem;
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
     }
-    .section-title {
+    .card-title {
         color: #0b3954;
-        font-size: 1.05rem;
         font-weight: 700;
+        font-size: 1rem;
+        border-left: 4px solid #0f62fe;
+        padding-left: 8px;
         margin-bottom: 0.6rem;
-        border-left: 4px solid #0f62fe;
-        padding-left: 10px;
     }
 
-    /* Métricas */
-    div[data-testid="stMetric"] {
-        background-color: #f8fafc;
-        padding: 10px 14px;
+    /* Botones más cómodos en celular */
+    div.stButton > button, div.stDownloadButton > button {
         border-radius: 10px;
-        border: 1px solid #e2e8f0;
-        border-left: 4px solid #0f62fe;
-    }
-
-    /* Botón principal */
-    div.stDownloadButton > button {
-        background: linear-gradient(135deg, #0b3954 0%, #0f62fe 100%);
-        color: white;
-        font-weight: 700;
-        border-radius: 10px;
-        padding: 0.7rem 1.2rem;
-        border: none;
-        box-shadow: 0 4px 12px rgba(15, 98, 254, 0.25);
-    }
-    div.stDownloadButton > button:hover {
-        opacity: 0.95;
-        transform: translateY(-1px);
+        font-weight: 600;
+        min-height: 2.6rem;
     }
     </style>
 """, unsafe_allow_html=True)
 
-# --- FUNCIONES AUXILIARES ---
+# --- CONEXIÓN A SUPABASE ---
+@st.cache_resource
+def get_supabase() -> Client:
+    url = st.secrets["SUPABASE_URL"]
+    key = st.secrets["SUPABASE_KEY"]
+    return create_client(url, key)
+
+try:
+    supabase = get_supabase()
+except Exception:
+    st.error("⚠️ Faltan configurar `SUPABASE_URL` y `SUPABASE_KEY` en los Secrets de Streamlit Cloud.")
+    st.stop()
+
+# --- UTILIDADES ---
 def calcular_edad(f_nac: date) -> str:
+    if not f_nac:
+        return "-"
     hoy = date.today()
     anios = hoy.year - f_nac.year - ((hoy.month, hoy.day) < (f_nac.month, f_nac.day))
     meses = (hoy.year - f_nac.year) * 12 + hoy.month - f_nac.month - (hoy.day < f_nac.day)
     if anios >= 2:
-        return f"{anios} años, {meses % 12} meses"
+        return f"{anios} a, {meses % 12} m"
     elif meses >= 1:
         return f"{meses} meses"
-    else:
-        return f"{(hoy - f_nac).days} días"
+    return f"{(hoy - f_nac).days} días"
 
 def limpiar_pdf(texto: str) -> str:
-    """Convierte caracteres especiales para evitar errores en FPDF clásico."""
     if not texto or str(texto).strip() == "":
-        return "No referido / Sin dato"
-    reemplazos = {
-        "°": " ", "–": "-", "—": "-", "“": '"', "”": '"',
-        "‘": "'", "’": "'", "•": "-", "²": "2"
-    }
+        return "-"
     s = str(texto)
-    for k, v in reemplazos.items():
+    for k, v in {"°": " ", "–": "-", "—": "-", "“": '"', "”": '"', "‘": "'", "’": "'", "•": "-", "²": "2"}.items():
         s = s.replace(k, v)
     return s.encode("latin-1", "replace").decode("latin-1")
 
-# --- CLASE PDF PROFESIONAL ---
-class ExpedientePDF(FPDF):
-    def header(self):
-        # Barra superior azul marino
-        self.set_fill_color(11, 57, 84)
-        self.rect(0, 0, 210, 22, "F")
-        self.set_y(6)
-        self.set_text_color(255, 255, 255)
-        self.set_font("Arial", "B", 14)
-        self.cell(0, 6, limpiar_pdf("DARXPED  |  HISTORIA CLÍNICA PEDIÁTRICA INTEGRAL"), ln=True, align="C")
-        self.set_font("Arial", "", 8.5)
-        self.set_text_color(219, 234, 254)
-        self.cell(0, 5, limpiar_pdf(f"Fecha de elaboración: {date.today().strftime('%d/%m/%Y')}"), ln=True, align="C")
-        self.set_text_color(30, 41, 59)
-        self.ln(8)
-
-    def footer(self):
-        self.set_y(-14)
-        self.set_draw_color(203, 213, 225)
-        self.line(10, self.get_y(), 200, self.get_y())
-        self.ln(2)
-        self.set_font("Arial", "I", 8)
-        self.set_text_color(100, 116, 139)
-        self.cell(0, 6, limpiar_pdf(f"Documento clínico generado con DarxPed  •  Página {self.page_no()}/{{nb}}"), align="C")
-
-    def titulo_bloque(self, numero: str, titulo: str):
-        self.ln(3)
-        self.set_fill_color(232, 240, 250)
-        self.set_draw_color(15, 98, 254)
-        self.set_line_width(0.6)
-        self.set_text_color(11, 57, 84)
-        self.set_font("Arial", "B", 10.5)
-        self.cell(0, 7.5, limpiar_pdf(f"  {numero}. {titulo}"), ln=True, fill=True, border="L")
-        self.set_line_width(0.2)
-        self.set_text_color(30, 41, 59)
-        self.ln(1.5)
-
-    def campo(self, etiqueta: str, valor: str):
-        self.set_font("Arial", "B", 9)
-        self.set_text_color(51, 65, 85)
-        self.write(5.2, limpiar_pdf(f"{etiqueta}: "))
-        self.set_font("Arial", "", 9)
-        self.set_text_color(15, 23, 42)
-        self.multi_cell(0, 5.2, limpiar_pdf(valor))
-        self.ln(0.6)
-
-def generar_pdf_bytes(d: dict) -> bytes:
-    pdf = ExpedientePDF()
-    pdf.alias_nb_pages()
-    pdf.set_auto_page_break(auto=True, margin=18)
+def generar_pdf_expediente(p: dict, notas: list, vacunas: list) -> bytes:
+    pdf = FPDF()
+    pdf.set_auto_page_break(auto=True, margin=15)
     pdf.add_page()
 
+    # Encabezado
+    pdf.set_fill_color(11, 57, 84)
+    pdf.rect(0, 0, 210, 20, "F")
+    pdf.set_y(5)
+    pdf.set_text_color(255, 255, 255)
+    pdf.set_font("Arial", "B", 13)
+    pdf.cell(0, 6, limpiar_pdf("DARXPED  |  EXPEDIENTE PEDIÁTRICO"), ln=True, align="C")
+    pdf.set_font("Arial", "", 8)
+    pdf.cell(0, 4.5, limpiar_pdf(f"Fecha de impresión: {date.today().strftime('%d/%m/%Y')}"), ln=True, align="C")
+    pdf.set_text_color(20, 20, 20)
+    pdf.ln(7)
+
+    def bloque(titulo):
+        pdf.ln(2)
+        pdf.set_fill_color(232, 240, 250)
+        pdf.set_font("Arial", "B", 10)
+        pdf.cell(0, 7, limpiar_pdf(titulo), ln=True, fill=True)
+        pdf.set_font("Arial", "", 9)
+
+    def linea(k, v):
+        pdf.set_font("Arial", "B", 9)
+        pdf.write(5, limpiar_pdf(f"{k}: "))
+        pdf.set_font("Arial", "", 9)
+        pdf.multi_cell(0, 5, limpiar_pdf(v))
+
     # 1. Identificación
-    pdf.titulo_bloque("1", "FICHA DE IDENTIFICACIÓN")
-    pdf.set_fill_color(248, 250, 252)
-    pdf.set_draw_color(203, 213, 225)
-    pdf.set_font("Arial", "B", 9.5)
-    pdf.cell(125, 7, limpiar_pdf(f" Paciente: {d['nombre']}"), border=1, fill=True)
-    pdf.cell(65, 7, limpiar_pdf(f" Sexo: {d['sexo']}"), border=1, fill=True, ln=True)
-    pdf.set_font("Arial", "", 9)
-    pdf.cell(65, 6.5, limpiar_pdf(f" F. Nac.: {d['f_nac']}"), border=1)
-    pdf.cell(60, 6.5, limpiar_pdf(f" Edad: {d['edad']}"), border=1)
-    pdf.cell(65, 6.5, limpiar_pdf(f" Tel.: {d['telefono'] or '-'}"), border=1, ln=True)
-    pdf.cell(125, 6.5, limpiar_pdf(f" Tutor: {d['tutor'] or '-'}"), border=1)
-    pdf.cell(65, 6.5, limpiar_pdf(f" Parentesco: {d['parentesco'] or '-'}"), border=1, ln=True)
-    pdf.multi_cell(190, 6, limpiar_pdf(f" Domicilio: {d['domicilio'] or '-'}"), border=1)
+    bloque("1. IDENTIFICACIÓN")
+    f_nac_obj = date.fromisoformat(p["fecha_nacimiento"]) if p.get("fecha_nacimiento") else None
+    linea("Paciente", f"{p.get('nombre', '')} ({p.get('sexo', '-')})")
+    linea("Fecha de nac. / Edad", f"{p.get('fecha_nacimiento', '-')} | {calcular_edad(f_nac_obj)}")
+    linea("Tutor / Parentesco / Tel", f"{p.get('tutor', '-')} ({p.get('parentesco', '-')}) | {p.get('telefono', '-')}")
+    linea("Domicilio", p.get("domicilio", "-"))
 
-    # 2. Somatometría y Signos Vitales en tabla
-    pdf.titulo_bloque("2", "SOMATOMETRÍA Y SIGNOS VITALES")
-    pdf.set_font("Arial", "B", 8.5)
-    pdf.set_fill_color(241, 245, 249)
-    anchos = [38, 38, 38, 38, 38]
-    enc_som = ["Peso", "Talla", "IMC", "P. Cefálico", "P. Abdominal"]
-    val_som = [f"{d['peso']} kg", f"{d['talla']} cm", d["imc"], f"{d['p_cef'] or '-'} cm", f"{d['p_abd'] or '-'} cm"]
-    for i, t in enumerate(enc_som):
-        pdf.cell(anchos[i], 6, limpiar_pdf(t), border=1, align="C", fill=True)
-    pdf.ln()
-    pdf.set_font("Arial", "", 9)
-    for i, v in enumerate(val_som):
-        pdf.cell(anchos[i], 6.5, limpiar_pdf(v), border=1, align="C")
-    pdf.ln()
+    # 2. Historia Clínica
+    hc = p.get("datos_hc") or {}
+    bloque("2. HISTORIA CLÍNICA INICIAL")
+    for k, label in [
+        ("perinatales", "Antecedentes perinatales"),
+        ("ahf", "Antecedentes heredofamiliares"),
+        ("motivo", "Motivo / Padecimiento actual"),
+        ("exploracion", "Exploración física"),
+        ("auxiliares", "Auxiliares"),
+        ("dx", "Impresión diagnóstica"),
+        ("plan", "Plan inicial"),
+    ]:
+        if hc.get(k):
+            linea(label, hc.get(k))
 
-    pdf.set_font("Arial", "B", 8.5)
-    enc_sv = ["Temperatura", "FC", "FR", "SatO2", "TA"]
-    val_sv = [f"{d['temp'] or '-'} C", f"{d['fc'] or '-'} lpm", f"{d['fr'] or '-'} rpm", f"{d['sat'] or '-'} %", f"{d['ta'] or '-'} mmHg"]
-    for i, t in enumerate(enc_sv):
-        pdf.cell(anchos[i], 6, limpiar_pdf(t), border=1, align="C", fill=True)
-    pdf.ln()
-    pdf.set_font("Arial", "", 9)
-    for i, v in enumerate(val_sv):
-        pdf.cell(anchos[i], 6.5, limpiar_pdf(v), border=1, align="C")
-    pdf.ln()
+    # 3. Notas de Evolución
+    if notas:
+        bloque("3. NOTAS DE EVOLUCIÓN / SEGUIMIENTO")
+        for n in notas:
+            pdf.set_font("Arial", "B", 9)
+            pdf.cell(0, 6, limpiar_pdf(f"Fecha: {n.get('fecha')} | Peso: {n.get('peso') or '-'} kg | Talla: {n.get('talla') or '-'} cm | Temp: {n.get('temp') or '-'} | FC: {n.get('fc') or '-'}"), ln=True)
+            pdf.set_font("Arial", "", 9)
+            linea("S", n.get("subjetivo"))
+            linea("O", n.get("objetivo"))
+            linea("A", n.get("analisis"))
+            linea("P", n.get("plan"))
+            pdf.ln(1)
 
-    # 3. Antecedentes
-    pdf.titulo_bloque("3", "ANTECEDENTES PERINATALES Y FAMILIARES")
-    pdf.campo("Gesta / Para / Abortos", d["gestas"])
-    pdf.campo("Evolución del embarazo", d["evol_preg"])
-    pdf.campo("Parto / APGAR / Silverman", f"{d['tipo_p']} | APGAR: {d['apgar'] or '-'} | Silverman: {d['silverman'] or '-'}")
-    pdf.campo("Hospitalización RN / Complicaciones", d["hosp_rn"])
-    pdf.campo("AHF Positivos", d["ahf_resumen"])
-    pdf.campo("Detalle AHF y parentesco", d["ahf_detalles"])
-
-    # 4. Interrogatorio
-    pdf.titulo_bloque("4", "INTERROGATORIO POR APARATOS Y SISTEMAS")
-    pdf.campo("Motivo de consulta / Padecimiento actual", d["motivo"])
-    pdf.campo("Digestivo", d["digestivo"])
-    pdf.campo("Respiratorio", d["respiratorio"])
-    pdf.campo("Cardiovascular", d["cardio"])
-    pdf.campo("Neurológico y desarrollo", d["neuro"])
-    pdf.campo("Inmunizaciones", d["inmuno"])
-
-    # 5. Exploración Física
-    pdf.titulo_bloque("5", "EXPLORACIÓN FÍSICA")
-    pdf.campo("Habitus exterior", d["habitus"])
-    pdf.campo("Cabeza y cuello", d["cabeza"])
-    pdf.campo("Tórax", d["torax"])
-    pdf.campo("Abdomen", d["abdomen"])
-    pdf.campo("Extremidades y columna", d["extremidades"])
-    pdf.campo("Genitales y ano", d["genitales"])
-
-    # 6. Auxiliares
-    pdf.titulo_bloque("6", "AUXILIARES DE DIAGNÓSTICO")
-    pdf.campo("Resultados de Laboratorio", d["laboratorio"])
-    pdf.campo("Estudios de Gabinete", d["gabinete"])
-
-    # 7. Diagnóstico y Plan
-    pdf.titulo_bloque("7", "IMPRESIÓN DIAGNÓSTICA, PLAN Y PRONÓSTICO")
-    pdf.campo("Impresión Diagnóstica", d["dx"])
-    pdf.campo("Plan Terapéutico y Medicación", d["tratamiento"])
-    pdf.campo("Pronóstico", d["pronostico"])
-
-    # Bloque de firma
-    pdf.ln(10)
-    pdf.set_draw_color(100, 116, 139)
-    pdf.line(65, pdf.get_y(), 145, pdf.get_y())
-    pdf.ln(2)
-    pdf.set_font("Arial", "B", 9)
-    pdf.cell(0, 5, limpiar_pdf("Nombre y Firma del Médico"), ln=True, align="C")
+    # 4. Vacunas
+    if vacunas:
+        bloque("4. ESQUEMA DE VACUNACIÓN")
+        for v in vacunas:
+            estado = "Aplicada" if v.get("aplicada") else "Pendiente"
+            linea(f"{v.get('biologico')} ({v.get('dosis') or '-'})", f"{estado} | Fecha: {v.get('fecha_aplicacion') or '-'} | Próxima: {v.get('proxima_dosis') or '-'}")
 
     return pdf.output(dest="S").encode("latin-1", "replace")
 
 
-# --- ENCABEZADO TIPO BANNER ---
+# --- SESIÓN DE USUARIO ---
+if "user" not in st.session_state:
+    st.session_state.user = None
+if "paciente_activo" not in st.session_state:
+    st.session_state.paciente_activo = None
+
+# --- PANTALLA DE LOGIN / REGISTRO ---
+if not st.session_state.user:
+    st.markdown("""
+        <div class="darx-header">
+            <h2>🩺 DarxPed</h2>
+            <p>Expediente Pediátrico Digital • Inicia sesión para acceder a tus pacientes</p>
+        </div>
+    """, unsafe_allow_html=True)
+
+    modo = st.radio("Acceso", ["Iniciar sesión", "Crear cuenta nueva"], horizontal=True, label_visibility="collapsed")
+    email = st.text_input("Correo electrónico")
+    password = st.text_input("Contraseña", type="password")
+
+    if modo == "Iniciar sesión":
+        if st.button("Entrar", type="primary", use_container_width=True):
+            try:
+                res = supabase.auth.sign_in_with_password({"email": email, "password": password})
+                st.session_state.user = res.user
+                st.rerun()
+            except Exception as e:
+                st.error(f"No se pudo iniciar sesión: {e}")
+    else:
+        if st.button("Registrarme", type="primary", use_container_width=True):
+            try:
+                res = supabase.auth.sign_up({"email": email, "password": password})
+                st.success("✅ Cuenta creada. Si Supabase pide confirmar correo, revísalo y luego inicia sesión.")
+            except Exception as e:
+                st.error(f"Error al registrarse: {e}")
+    st.stop()
+
+
+# --- USUARIO AUTENTICADO ---
+user_id = st.session_state.user.id
+user_email = st.session_state.user.email
+
 st.markdown(f"""
-    <div class="hero-card">
-        <h1>🩺 DarxPed — Historia Clínica Pediátrica</h1>
-        <p>Expediente integral con cálculo automático y exportación profesional a PDF &nbsp;|&nbsp; Fecha: {date.today().strftime('%d/%m/%Y')}</p>
+    <div class="darx-header">
+        <h2>🩺 DarxPed — Consultorio</h2>
+        <p>Médico: {user_email} &nbsp;|&nbsp; {date.today().strftime('%d/%m/%Y')}</p>
     </div>
 """, unsafe_allow_html=True)
 
-# --- BARRA LATERAL: SOMATOMETRÍA Y SIGNOS VITALES ---
-with st.sidebar:
-    st.markdown("## 📊 Somatometría")
-    col_s1, col_s2 = st.columns(2)
-    peso = col_s1.number_input("Peso (kg)", min_value=0.0, max_value=200.0, value=0.0, step=0.1)
-    talla = col_s2.number_input("Talla (cm)", min_value=0.0, max_value=230.0, value=0.0, step=0.5)
-    p_cef = col_s1.text_input("P. Cefálico (cm)")
-    p_abd = col_s2.text_input("P. Abdominal (cm)")
+# Menú compacto (no se corta en celular)
+col_nav1, col_nav2 = st.columns([3, 1])
+seccion = col_nav1.selectbox(
+    "Sección",
+    ["👥 Mis Pacientes", "📋 Historia Clínica", "📝 Notas de Evolución", "💉 Vacunas", "📄 Exportar PDF"],
+    label_visibility="collapsed"
+)
+if col_nav2.button("Salir", use_container_width=True):
+    supabase.auth.sign_out()
+    st.session_state.user = None
+    st.session_state.paciente_activo = None
+    st.rerun()
 
-    imc_str = "-"
-    if peso > 0 and talla > 0:
-        imc_val = peso / ((talla / 100) ** 2)
-        imc_str = f"{imc_val:.1f} kg/m²"
-        st.metric("IMC calculado", imc_str)
+# Cargar pacientes del médico
+resp_pac = supabase.table("pacientes").select("*").eq("user_id", user_id).order("updated_at", desc=True).execute()
+pacientes = resp_pac.data or []
 
-    st.markdown("## 🌡️ Signos Vitales")
-    col_v1, col_v2 = st.columns(2)
-    temp = col_v1.text_input("Temp (°C)")
-    fc = col_v2.text_input("FC (lpm)")
-    fr = col_v1.text_input("FR (rpm)")
-    sat = col_v2.text_input("SatO2 (%)")
-    ta = st.text_input("Tensión Arterial (mmHg)")
+# Si hay paciente activo, mostrar una franja discreta
+p_act = st.session_state.paciente_activo
+if p_act:
+    f_nac_p = date.fromisoformat(p_act["fecha_nacimiento"]) if p_act.get("fecha_nacimiento") else None
+    st.info(f"**Paciente activo:** {p_act['nombre']} ({calcular_edad(f_nac_p)})")
 
-# --- CUERPO PRINCIPAL (PESTAÑAS) ---
-tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
-    "👤 Identificación",
-    "👶 Antecedentes",
-    "🩺 Interrogatorio",
-    "🔍 Exploración",
-    "🔬 Auxiliares",
-    "📝 Plan y PDF"
-])
 
-with tab1:
-    st.markdown('<div class="section-card"><div class="section-title">Ficha de Identificación</div>', unsafe_allow_html=True)
-    c1, c2, c3 = st.columns([2, 1.2, 1])
-    nombre = c1.text_input("Nombre completo del paciente *")
-    f_nac = c2.date_input("Fecha de nacimiento", value=date(2020, 1, 1), max_value=date.today())
-    sexo = c3.selectbox("Sexo", ["Masculino", "Femenino"])
+# ==========================================
+# 1. MIS PACIENTES
+# ==========================================
+if seccion == "👥 Mis Pacientes":
+    st.markdown('<div class="card"><div class="card-title">Buscar o seleccionar paciente</div>', unsafe_allow_html=True)
+    busqueda = st.text_input("Buscar por nombre o teléfono", placeholder="Ej. Mateo, 844...")
+    filtrados = [
+        p for p in pacientes
+        if busqueda.lower() in (p.get("nombre") or "").lower()
+        or busqueda.lower() in (p.get("telefono") or "").lower()
+    ]
 
-    edad_str = calcular_edad(f_nac)
-    st.info(f"**Edad exacta calculada:** {edad_str}")
-
-    c4, c5, c6 = st.columns([2, 1.2, 1.2])
-    tutor = c4.text_input("Nombre del padre / madre / tutor")
-    parentesco = c5.text_input("Parentesco")
-    telefono = c6.text_input("Teléfono de contacto")
-    domicilio = st.text_area("Domicilio completo", height=70)
-    st.markdown('</div>', unsafe_allow_html=True)
-
-with tab2:
-    col_ant1, col_ant2 = st.columns(2)
-    with col_ant1:
-        st.markdown('<div class="section-card"><div class="section-title">Antecedentes Perinatales</div>', unsafe_allow_html=True)
-        gestas = st.text_input("No. Gesta / Para / Abortos")
-        evol_preg = st.text_area("Evolución del embarazo", height=80)
-        tipo_p = st.selectbox("Tipo de parto", ["Eutócico", "Cesárea", "Fórceps"])
-        cp1, cp2 = st.columns(2)
-        apgar = cp1.text_input("APGAR (1'/5')")
-        silverman = cp2.text_input("Silverman-Andersen")
-        hosp_rn = st.text_area("Hospitalización del RN / Complicaciones", height=80)
-        st.markdown('</div>', unsafe_allow_html=True)
-
-    with col_ant2:
-        st.markdown('<div class="section-card"><div class="section-title">Antecedentes Heredofamiliares</div>', unsafe_allow_html=True)
-        st.caption("Marque los antecedentes positivos:")
-        c_ahf1, c_ahf2 = st.columns(2)
-        diab = c_ahf1.checkbox("Diabetes Mellitus")
-        hta = c_ahf2.checkbox("Hipertensión Arterial")
-        neoplasia = c_ahf1.checkbox("Cáncer / Neoplasias")
-        alergia = c_ahf2.checkbox("Alergias Familiares")
-        ahf_detalles = st.text_area("Detalle de AHF y parentesco", height=185)
-        st.markdown('</div>', unsafe_allow_html=True)
-
-with tab3:
-    st.markdown('<div class="section-card"><div class="section-title">Interrogatorio por Aparatos y Sistemas</div>', unsafe_allow_html=True)
-    motivo = st.text_area("Motivo de consulta / Padecimiento actual", height=95)
-    col_sys1, col_sys2 = st.columns(2)
-    with col_sys1:
-        digestivo = st.text_area("Aparato Digestivo", height=85)
-        respiratorio = st.text_area("Aparato Respiratorio", height=85)
-        cardio = st.text_area("Aparato Cardiovascular", height=85)
-    with col_sys2:
-        neuro = st.text_area("Neurológico y Desarrollo Psicomotor", height=85)
-        inmuno = st.text_area("Inmunizaciones (Esquema de vacunas)", height=85)
-    st.markdown('</div>', unsafe_allow_html=True)
-
-with tab4:
-    st.markdown('<div class="section-card"><div class="section-title">Exploración Física Detallada</div>', unsafe_allow_html=True)
-    usar_normal = st.toggle("⚡ Precargar exploración normal básica (edita solo lo alterado)")
-    col_ef1, col_ef2 = st.columns(2)
-    with col_ef1:
-        habitus = st.text_area("Habitus Exterior", value="Paciente consciente, activo, reactivo, hidratado, sin facies de dolor." if usar_normal else "", height=80)
-        cabeza = st.text_area("Cabeza y Cuello (Fontanelas, ojos, oídos, faringe)", value="Normocéfalo, pupilas isocóricas normorreflécticas, conductos auditivos y membranas timpánicas sin alteraciones, faringe no hiperémica, cuello sin adenomegalias." if usar_normal else "", height=95)
-        torax = st.text_area("Tórax (Campos pulmonares, ruidos cardiacos)", value="Campos pulmonares con murmullo vesicular conservado, sin estertores ni sibilancias. Ruidos cardiacos rítmicos de buen tono e intensidad." if usar_normal else "", height=95)
-    with col_ef2:
-        abdomen = st.text_area("Abdomen (Masas, visceromegalias, ruidos)", value="Blando, depresible, no doloroso a la palpación, sin visceromegalias ni masas, peristalsis presente y normal." if usar_normal else "", height=80)
-        extremidades = st.text_area("Extremidades y Columna", value="Íntegras, simétricas, llenado capilar menor de 2 segundos, columna alineada." if usar_normal else "", height=95)
-        genitales = st.text_area("Genitales y Ano", value="Fenotípicamente acordes a edad y sexo, sin alteraciones macroscópicas." if usar_normal else "", height=95)
-    st.markdown('</div>', unsafe_allow_html=True)
-
-with tab5:
-    st.markdown('<div class="section-card"><div class="section-title">Auxiliares de Diagnóstico</div>', unsafe_allow_html=True)
-    col_ax1, col_ax2 = st.columns(2)
-    laboratorio = col_ax1.text_area("Resultados de Laboratorio", height=160)
-    gabinete = col_ax2.text_area("Estudios de Gabinete (RX, USG, TAC, etc.)", height=160)
-    st.markdown('</div>', unsafe_allow_html=True)
-
-with tab6:
-    st.markdown('<div class="section-card"><div class="section-title">Impresión Diagnóstica, Plan y Exportación</div>', unsafe_allow_html=True)
-    dx = st.text_area("Impresión Diagnóstica", height=100)
-    tratamiento = st.text_area("Plan Terapéutico y Medicación", height=150)
-    pronostico = st.text_input("Pronóstico", value="Reservado a evolución / Bueno para la vida y la función")
-
-    st.divider()
-    if not nombre.strip():
-        st.warning("⚠️ Ingresa el **Nombre del paciente** en la pestaña **Identificación** para generar y descargar el PDF.")
+    if not filtrados:
+        st.caption("Aún no tienes pacientes guardados con ese criterio.")
     else:
-        ahf_lista = [k for k, v in {
-            "Diabetes Mellitus": diab,
-            "Hipertensión Arterial": hta,
-            "Cáncer / Neoplasias": neoplasia,
-            "Alergias Familiares": alergia
-        }.items() if v]
+        for p in filtrados:
+            c1, c2 = st.columns([3, 1.2])
+            f_nac_i = date.fromisoformat(p["fecha_nacimiento"]) if p.get("fecha_nacimiento") else None
+            c1.write(f"**{p['nombre']}** — {calcular_edad(f_nac_i)} • Tel: {p.get('telefono') or '-'}")
+            if c2.button("Abrir", key=f"open_{p['id']}", use_container_width=True):
+                st.session_state.paciente_activo = p
+                st.success(f"Expediente de {p['nombre']} abierto. Cambia de sección arriba.")
+                st.rerun()
+    st.markdown('</div>', unsafe_allow_html=True)
 
-        datos_expediente = {
-            "nombre": nombre, "f_nac": f_nac.strftime("%d/%m/%Y"), "edad": edad_str,
-            "sexo": sexo, "tutor": tutor, "parentesco": parentesco, "telefono": telefono,
-            "domicilio": domicilio, "peso": f"{peso:.1f}" if peso > 0 else "-",
-            "talla": f"{talla:.1f}" if talla > 0 else "-", "imc": imc_str,
-            "p_cef": p_cef, "p_abd": p_abd, "temp": temp, "fc": fc, "fr": fr,
-            "sat": sat, "ta": ta, "gestas": gestas, "evol_preg": evol_preg,
-            "tipo_p": tipo_p, "apgar": apgar, "silverman": silverman, "hosp_rn": hosp_rn,
-            "ahf_resumen": ", ".join(ahf_lista) if ahf_lista else "Negados",
-            "ahf_detalles": ahf_detalles, "motivo": motivo, "digestivo": digestivo,
-            "respiratorio": respiratorio, "cardio": cardio, "neuro": neuro, "inmuno": inmuno,
-            "habitus": habitus, "cabeza": cabeza, "torax": torax, "abdomen": abdomen,
-            "extremidades": extremidades, "genitales": genitales, "laboratorio": laboratorio,
-            "gabinete": gabinete, "dx": dx, "tratamiento": tratamiento, "pronostico": pronostico
-        }
+    with st.expander("➕ Registrar nuevo paciente"):
+        n_nombre = st.text_input("Nombre completo *")
+        c1, c2 = st.columns(2)
+        n_fnac = c1.date_input("Fecha de nacimiento", value=date(2022, 1, 1), max_value=date.today())
+        n_sexo = c2.selectbox("Sexo", ["Masculino", "Femenino"])
+        n_tutor = st.text_input("Nombre del tutor")
+        c3, c4 = st.columns(2)
+        n_par = c3.text_input("Parentesco")
+        n_tel = c4.text_input("Teléfono")
+        n_dom = st.text_area("Domicilio", height=68)
 
-        pdf_bytes = generar_pdf_bytes(datos_expediente)
+        if st.button("Guardar paciente", type="primary", use_container_width=True):
+            if not n_nombre.strip():
+                st.error("El nombre es obligatorio.")
+            else:
+                nuevo = {
+                    "user_id": user_id,
+                    "nombre": n_nombre.strip(),
+                    "fecha_nacimiento": str(n_fnac),
+                    "sexo": n_sexo,
+                    "tutor": n_tutor,
+                    "parentesco": n_par,
+                    "telefono": n_tel,
+                    "domicilio": n_dom,
+                    "datos_hc": {}
+                }
+                res = supabase.table("pacientes").insert(nuevo).execute()
+                if res.data:
+                    st.session_state.paciente_activo = res.data[0]
+                    st.success("✅ Paciente creado y seleccionado.")
+                    st.rerun()
+
+
+# ==========================================
+# 2. HISTORIA CLÍNICA
+# ==========================================
+elif seccion == "📋 Historia Clínica":
+    if not p_act:
+        st.warning("Primero selecciona o crea un paciente en **👥 Mis Pacientes**.")
+    else:
+        hc = p_act.get("datos_hc") or {}
+        st.markdown('<div class="card"><div class="card-title">Historia Clínica Inicial</div>', unsafe_allow_html=True)
+        perinatales = st.text_area("Antecedentes perinatales (G/P/A, parto, APGAR, Silverman, RN)", value=hc.get("perinatales", ""), height=90)
+        ahf = st.text_area("Antecedentes heredofamiliares", value=hc.get("ahf", ""), height=80)
+        motivo = st.text_area("Motivo de consulta / Padecimiento actual", value=hc.get("motivo", ""), height=90)
+        exploracion = st.text_area("Exploración física", value=hc.get("exploracion", ""), height=100)
+        auxiliares = st.text_area("Auxiliares de diagnóstico (Lab / Gabinete)", value=hc.get("auxiliares", ""), height=80)
+        dx = st.text_area("Impresión diagnóstica", value=hc.get("dx", ""), height=80)
+        plan = st.text_area("Plan terapéutico inicial", value=hc.get("plan", ""), height=100)
+
+        if st.button("💾 Guardar Historia Clínica", type="primary", use_container_width=True):
+            nuevo_hc = {
+                "perinatales": perinatales, "ahf": ahf, "motivo": motivo,
+                "exploracion": exploracion, "auxiliares": auxiliares,
+                "dx": dx, "plan": plan
+            }
+            supabase.table("pacientes").update({"datos_hc": nuevo_hc}).eq("id", p_act["id"]).execute()
+            st.session_state.paciente_activo["datos_hc"] = nuevo_hc
+            st.success("✅ Historia clínica actualizada.")
+        st.markdown('</div>', unsafe_allow_html=True)
+
+
+# ==========================================
+# 3. NOTAS DE EVOLUCIÓN / SEGUIMIENTO
+# ==========================================
+elif seccion == "📝 Notas de Evolución":
+    if not p_act:
+        st.warning("Primero selecciona un paciente en **👥 Mis Pacientes**.")
+    else:
+        with st.expander("➕ Agregar nueva nota de evolución", expanded=True):
+            c1, c2, c3 = st.columns(3)
+            ev_fecha = c1.date_input("Fecha", value=date.today())
+            ev_peso = c2.number_input("Peso (kg)", min_value=0.0, step=0.1, value=0.0)
+            ev_talla = c3.number_input("Talla (cm)", min_value=0.0, step=0.5, value=0.0)
+
+            c4, c5, c6, c7 = st.columns(4)
+            ev_temp = c4.text_input("Temp (°C)")
+            ev_fc = c5.text_input("FC")
+            ev_fr = c6.text_input("FR")
+            ev_sat = c7.text_input("SatO2 %")
+
+            ev_s = st.text_area("S — Subjetivo", height=75)
+            ev_o = st.text_area("O — Objetivo / Exploración", height=75)
+            ev_a = st.text_area("A — Análisis / Diagnóstico", height=75)
+            ev_p = st.text_area("P — Plan", height=85)
+
+            if st.button("Guardar nota de evolución", type="primary", use_container_width=True):
+                supabase.table("notas_evolucion").insert({
+                    "user_id": user_id,
+                    "paciente_id": p_act["id"],
+                    "fecha": str(ev_fecha),
+                    "peso": ev_peso if ev_peso > 0 else None,
+                    "talla": ev_talla if ev_talla > 0 else None,
+                    "temp": ev_temp, "fc": ev_fc, "fr": ev_fr, "sat": ev_sat,
+                    "subjetivo": ev_s, "objetivo": ev_o, "analisis": ev_a, "plan": ev_p
+                }).execute()
+                st.success("✅ Nota agregada al expediente.")
+                st.rerun()
+
+        st.markdown("### Historial de seguimiento")
+        notas = supabase.table("notas_evolucion").select("*").eq("paciente_id", p_act["id"]).order("fecha", desc=True).execute().data or []
+        if not notas:
+            st.caption("Sin notas de evolución registradas aún.")
+        for n in notas:
+            with st.expander(f"📅 {n['fecha']}  •  Peso: {n.get('peso') or '-'} kg  •  { (n.get('analisis') or '')[:40] }"):
+                st.write(f"**Signos:** Temp {n.get('temp') or '-'} | FC {n.get('fc') or '-'} | FR {n.get('fr') or '-'} | SatO2 {n.get('sat') or '-'}%")
+                st.write(f"**S:** {n.get('subjetivo') or '-'}")
+                st.write(f"**O:** {n.get('objetivo') or '-'}")
+                st.write(f"**A:** {n.get('analisis') or '-'}")
+                st.write(f"**P:** {n.get('plan') or '-'}")
+
+
+# ==========================================
+# 4. VACUNAS
+# ==========================================
+elif seccion == "💉 Vacunas":
+    if not p_act:
+        st.warning("Primero selecciona un paciente en **👥 Mis Pacientes**.")
+    else:
+        with st.expander("➕ Registrar vacuna o dosis", expanded=True):
+            v_bio = st.selectbox("Biológico", [
+                "BCG", "Hepatitis B", "Hexavalente", "Rotavirus",
+                "Neumococo", "Influenza", "SRP", "DPT", "Varicela", "Hepatitis A", "Otra"
+            ])
+            c1, c2 = st.columns(2)
+            v_dosis = c1.text_input("Dosis (ej. 1a, 2a, Refuerzo)")
+            v_ap = c2.checkbox("¿Aplicada?", value=True)
+            c3, c4 = st.columns(2)
+            v_fap = c3.date_input("Fecha de aplicación", value=date.today())
+            v_prox = c4.date_input("Próxima dosis (opcional)", value=date.today())
+            v_notas = st.text_input("Notas / Lote")
+
+            if st.button("Guardar vacuna", type="primary", use_container_width=True):
+                supabase.table("vacunas").insert({
+                    "user_id": user_id,
+                    "paciente_id": p_act["id"],
+                    "biologico": v_bio,
+                    "dosis": v_dosis,
+                    "aplicada": v_ap,
+                    "fecha_aplicacion": str(v_fap) if v_ap else None,
+                    "proxima_dosis": str(v_prox),
+                    "notas": v_notas
+                }).execute()
+                st.success("✅ Vacuna registrada.")
+                st.rerun()
+
+        vacunas = supabase.table("vacunas").select("*").eq("paciente_id", p_act["id"]).order("created_at", desc=True).execute().data or []
+        if not vacunas:
+            st.caption("Sin registros de vacunas aún.")
+        for v in vacunas:
+            icono = "✅" if v.get("aplicada") else "⏳"
+            st.write(f"{icono} **{v['biologico']}** ({v.get('dosis') or '-'}) — Aplicada: {v.get('fecha_aplicacion') or 'Pendiente'} • Próxima: {v.get('proxima_dosis') or '-'}")
+
+
+# ==========================================
+# 5. EXPORTAR PDF
+# ==========================================
+elif seccion == "📄 Exportar PDF":
+    if not p_act:
+        st.warning("Primero selecciona un paciente en **👥 Mis Pacientes**.")
+    else:
+        notas = supabase.table("notas_evolucion").select("*").eq("paciente_id", p_act["id"]).order("fecha", desc=True).execute().data or []
+        vacunas = supabase.table("vacunas").select("*").eq("paciente_id", p_act["id"]).order("created_at", desc=True).execute().data or []
+
+        pdf_bytes = generar_pdf_expediente(p_act, notas, vacunas)
         st.download_button(
-            label="📥 DESCARGAR EXPEDIENTE COMPLETO EN PDF",
+            label=f"📥 Descargar Expediente PDF — {p_act['nombre']}",
             data=pdf_bytes,
-            file_name=f"DarxPed_{nombre.strip().replace(' ', '_')}_{date.today()}.pdf",
+            file_name=f"DarxPed_{p_act['nombre'].replace(' ', '_')}_{date.today()}.pdf",
             mime="application/pdf",
+            type="primary",
             use_container_width=True
         )
-    st.markdown('</div>', unsafe_allow_html=True)
