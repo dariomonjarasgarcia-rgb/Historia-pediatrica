@@ -1,7 +1,7 @@
 import streamlit as st
 from supabase import create_client, Client
 from fpdf import FPDF
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 
 # --- CONFIGURACIÓN DE PÁGINA ---
 st.set_page_config(
@@ -14,225 +14,85 @@ st.set_page_config(
 # --- ESTILO OSCURO CON ACENTOS TURQUESA / MENTA ---
 st.markdown("""
     <style>
-    /* Fondo general y texto */
-    .stApp {
-        background-color: #0b1220;
-        color: #e2e8f0;
-    }
-    .block-container {
-        padding-top: 1rem;
-        padding-bottom: 2.5rem;
-        max-width: 980px;
-    }
-
-    /* Ocultar ruido visual de Streamlit */
+    .stApp { background-color: #0b1220; color: #e2e8f0; }
+    .block-container { padding-top: 1rem; padding-bottom: 2.5rem; max-width: 980px; }
     header[data-testid="stHeader"] { background: transparent; height: 2.2rem; }
     div[data-testid="stToolbar"] { visibility: hidden; }
 
-    /* Barra de marca */
     .brand-bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
+        display: flex; align-items: center; justify-content: space-between;
         padding: 0.7rem 0.25rem 0.9rem 0.25rem;
-        border-bottom: 1px solid #1e2d45;
-        margin-bottom: 1.1rem;
+        border-bottom: 1px solid #1e2d45; margin-bottom: 1.1rem;
     }
-    .brand-title {
-        font-size: 1.4rem;
-        font-weight: 800;
-        color: #f8fafc;
-        letter-spacing: -0.02em;
-        margin: 0;
-    }
-    .brand-title span {
-        color: #4fd1c5;
-    }
-    .brand-subtitle {
-        font-size: 0.78rem;
-        color: #94a3b8;
-        font-weight: 500;
-    }
+    .brand-title { font-size: 1.4rem; font-weight: 800; color: #f8fafc; letter-spacing: -0.02em; margin: 0; }
+    .brand-title span { color: #4fd1c5; }
+    .brand-subtitle { font-size: 0.78rem; color: #94a3b8; font-weight: 500; }
 
-    /* Tarjetas oscuras */
     .card {
-        background: #131e33;
-        border: 1px solid #24344d;
-        border-radius: 14px;
-        padding: 1.05rem 1.2rem;
-        margin-bottom: 0.9rem;
+        background: #131e33; border: 1px solid #24344d; border-radius: 14px;
+        padding: 1.05rem 1.2rem; margin-bottom: 0.9rem;
         box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
     }
     .card-title {
-        color: #f8fafc;
-        font-weight: 700;
-        font-size: 0.98rem;
-        margin-bottom: 0.65rem;
-        padding-bottom: 0.45rem;
-        border-bottom: 1px solid #1e2d45;
+        color: #f8fafc; font-weight: 700; font-size: 0.98rem;
+        margin-bottom: 0.65rem; padding-bottom: 0.45rem; border-bottom: 1px solid #1e2d45;
     }
 
-    /* Franja de paciente activo + badges */
+    .trial-bar {
+        background: rgba(79, 209, 197, 0.12); border: 1px solid rgba(79, 209, 197, 0.35);
+        border-radius: 10px; padding: 0.55rem 0.9rem; margin-bottom: 0.9rem;
+        font-size: 0.85rem; color: #e2e8f0; display: flex; justify-content: space-between; align-items: center;
+    }
+    .trial-bar strong { color: #4fd1c5; }
+
     .patient-banner {
         background: linear-gradient(135deg, #132238 0%, #0f1b2e 100%);
-        border: 1px solid #26415c;
-        border-left: 4px solid #4fd1c5;
-        border-radius: 14px;
-        padding: 0.85rem 1.1rem;
-        margin: 0.75rem 0 1rem 0;
+        border: 1px solid #26415c; border-left: 4px solid #4fd1c5;
+        border-radius: 14px; padding: 0.85rem 1.1rem; margin: 0.75rem 0 1rem 0;
     }
-    .patient-name {
-        font-size: 1.12rem;
-        font-weight: 700;
-        color: #f8fafc;
-        margin-bottom: 0.35rem;
+    .patient-name { font-size: 1.12rem; font-weight: 700; color: #f8fafc; margin-bottom: 0.35rem; }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+    .badge { display: inline-block; padding: 0.2rem 0.65rem; border-radius: 999px; font-size: 0.76rem; font-weight: 600; }
+    .badge-mint { background: rgba(79, 209, 197, 0.16); color: #4fd1c5; border: 1px solid rgba(79, 209, 197, 0.35); }
+    .badge-blue { background: rgba(56, 189, 248, 0.14); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.3); }
+    .badge-slate { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.28); }
+
+    .vital-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.55rem; margin: 0.6rem 0 0.85rem 0; }
+    .vital-card { background: #0f172a; border: 1px solid #24344d; border-radius: 10px; padding: 0.55rem 0.4rem; text-align: center; }
+    .vital-val { font-size: 1rem; font-weight: 700; color: #4fd1c5; }
+    .vital-lbl { font-size: 0.7rem; color: #94a3b8; margin-top: 0.1rem; }
+
+    label, .stMarkdown p, .stCaption { color: #e2e8f0 !important; }
+    div[data-baseweb="input"], div[data-baseweb="base-input"], div[data-baseweb="textarea"], div[data-baseweb="select"] > div {
+        background-color: #0f172a !important; border-color: #2c3e5a !important; color: #f8fafc !important; border-radius: 10px !important;
     }
-    .badge-row {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.45rem;
+    input, textarea, div[data-baseweb="select"] span, div[data-baseweb="select"] div { color: #f8fafc !important; background-color: transparent !important; }
+    input::placeholder, textarea::placeholder { color: #64748b !important; }
+    div[data-baseweb="select"] svg, div[data-testid="stDateInput"] svg { fill: #94a3b8 !important; color: #94a3b8 !important; }
+    ul[data-baseweb="menu"] { background-color: #131e33 !important; border: 1px solid #24344d !important; }
+    ul[data-baseweb="menu"] li { color: #f8fafc !important; }
+    ul[data-baseweb="menu"] li:hover { background-color: #1e2d45 !important; }
+
+    div[data-testid="stExpander"] { background-color: #131e33 !important; border: 1px solid #24344d !important; border-radius: 12px !important; overflow: hidden; }
+    div[data-testid="stExpander"] summary, div[data-testid="stExpander"] summary:hover, div[data-testid="stExpander"] summary:focus {
+        background-color: #131e33 !important; color: #f8fafc !important;
     }
-    .badge {
-        display: inline-block;
-        padding: 0.2rem 0.65rem;
-        border-radius: 999px;
-        font-size: 0.76rem;
-        font-weight: 600;
-    }
-    .badge-mint {
-        background: rgba(79, 209, 197, 0.16);
-        color: #4fd1c5;
-        border: 1px solid rgba(79, 209, 197, 0.35);
-    }
-    .badge-blue {
-        background: rgba(56, 189, 248, 0.14);
-        color: #7dd3fc;
-        border: 1px solid rgba(56, 189, 248, 0.3);
-    }
-    .badge-slate {
-        background: rgba(148, 163, 184, 0.14);
-        color: #cbd5e1;
-        border: 1px solid rgba(148, 163, 184, 0.28);
+    div[data-testid="stExpander"] summary p, div[data-testid="stExpander"] summary span, div[data-testid="stExpander"] summary svg {
+        color: #f8fafc !important; fill: #f8fafc !important;
     }
 
-    /* Mini-tarjetas de signos vitales */
-    .vital-grid {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 0.55rem;
-        margin: 0.6rem 0 0.85rem 0;
-    }
-    .vital-card {
-        background: #0f172a;
-        border: 1px solid #24344d;
-        border-radius: 10px;
-        padding: 0.55rem 0.4rem;
-        text-align: center;
-    }
-    .vital-val {
-        font-size: 1rem;
-        font-weight: 700;
-        color: #4fd1c5;
-    }
-    .vital-lbl {
-        font-size: 0.7rem;
-        color: #94a3b8;
-        margin-top: 0.1rem;
-    }
-
-    /* Labels en modo oscuro */
-    label, .stMarkdown p, .stCaption {
-        color: #e2e8f0 !important;
-    }
-
-    /* Inputs, textareas y selectboxes con fondo oscuro real */
-    div[data-baseweb="input"],
-    div[data-baseweb="base-input"],
-    div[data-baseweb="textarea"],
-    div[data-baseweb="select"] > div {
-        background-color: #0f172a !important;
-        border-color: #2c3e5a !important;
-        color: #f8fafc !important;
-        border-radius: 10px !important;
-    }
-    input, textarea, div[data-baseweb="select"] span, div[data-baseweb="select"] div {
-        color: #f8fafc !important;
-        background-color: transparent !important;
-    }
-    input::placeholder, textarea::placeholder {
-        color: #64748b !important;
-    }
-    div[data-baseweb="select"] svg,
-    div[data-testid="stDateInput"] svg {
-        fill: #94a3b8 !important;
-        color: #94a3b8 !important;
-    }
-    ul[data-baseweb="menu"] {
-        background-color: #131e33 !important;
-        border: 1px solid #24344d !important;
-    }
-    ul[data-baseweb="menu"] li {
-        color: #f8fafc !important;
-    }
-    ul[data-baseweb="menu"] li:hover {
-        background-color: #1e2d45 !important;
-    }
-
-    /* Expanders (encabezado oscuro) */
-    div[data-testid="stExpander"] {
-        background-color: #131e33 !important;
-        border: 1px solid #24344d !important;
-        border-radius: 12px !important;
-        overflow: hidden;
-    }
-    div[data-testid="stExpander"] summary,
-    div[data-testid="stExpander"] summary:hover,
-    div[data-testid="stExpander"] summary:focus {
-        background-color: #131e33 !important;
-        color: #f8fafc !important;
-    }
-    div[data-testid="stExpander"] summary p,
-    div[data-testid="stExpander"] summary span,
-    div[data-testid="stExpander"] summary svg {
-        color: #f8fafc !important;
-        fill: #f8fafc !important;
-    }
-
-    /* Botones */
     div.stButton > button, div.stDownloadButton > button {
-        border-radius: 10px;
-        font-weight: 700;
-        font-size: 0.88rem;
-        min-height: 2.55rem;
-        background-color: #1a2842;
-        color: #f8fafc;
-        border: 1px solid #2e4263;
-        transition: all 0.15s ease;
+        border-radius: 10px; font-weight: 700; font-size: 0.88rem; min-height: 2.55rem;
+        background-color: #1a2842; color: #f8fafc; border: 1px solid #2e4263; transition: all 0.15s ease;
     }
-    div.stButton > button:hover, div.stDownloadButton > button:hover {
-        border-color: #4fd1c5;
-        color: #4fd1c5;
+    div.stButton > button:hover, div.stDownloadButton > button:hover { border-color: #4fd1c5; color: #4fd1c5; }
+    div.stButton > button[kind="primary"], div.stDownloadButton > button[kind="primary"] {
+        background: linear-gradient(135deg, #4fd1c5 0%, #38b2ac 100%); color: #062126 !important; border: none;
     }
-    div.stButton > button[kind="primary"],
-    div.stDownloadButton > button[kind="primary"] {
-        background: linear-gradient(135deg, #4fd1c5 0%, #38b2ac 100%);
-        color: #062126 !important;
-        border: none;
-    }
-    div.stButton > button[kind="primary"] p,
-    div.stDownloadButton > button[kind="primary"] p {
-        color: #062126 !important;
-    }
-    div.stButton > button[kind="primary"]:hover {
-        filter: brightness(1.06);
-        color: #062126 !important;
-    }
+    div.stButton > button[kind="primary"] p, div.stDownloadButton > button[kind="primary"] p { color: #062126 !important; }
+    div.stButton > button[kind="primary"]:hover { filter: brightness(1.06); color: #062126 !important; }
 
-    @media (max-width: 640px) {
-        .vital-grid {
-            grid-template-columns: repeat(2, 1fr);
-        }
-    }
+    @media (max-width: 640px) { .vital-grid { grid-template-columns: repeat(2, 1fr); } }
     </style>
 """, unsafe_allow_html=True)
 
@@ -249,7 +109,39 @@ except Exception:
     st.error("⚠️ Faltan configurar `SUPABASE_URL` y `SUPABASE_KEY` en los Secrets de Streamlit Cloud.")
     st.stop()
 
+MP_LINK = st.secrets.get("MP_LINK_PRO", "https://www.mercadopago.com.mx")
+
+# Correo maestro desde Secrets (puedes agregar más correos aquí si lo deseas)
+ADMIN_EMAILS = [
+    st.secrets.get("ADMIN_EMAIL", "").strip().lower(),
+]
+
 # --- UTILIDADES ---
+def obtener_o_crear_suscripcion(user_id: str, email: str) -> dict:
+    res = supabase.table("suscripciones").select("*").eq("user_id", user_id).execute()
+    if res.data:
+        return res.data[0]
+    vigencia = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
+    nueva = {
+        "user_id": user_id,
+        "email": email,
+        "plan": "prueba",
+        "estatus": "prueba",
+        "vigencia_hasta": vigencia,
+    }
+    ins = supabase.table("suscripciones").insert(nueva).execute()
+    return ins.data[0] if ins.data else nueva
+
+def calcular_dias_restantes(vigencia_iso: str) -> int:
+    if not vigencia_iso:
+        return 0
+    try:
+        vig = datetime.fromisoformat(vigencia_iso.replace("Z", "+00:00"))
+        delta = (vig - datetime.now(timezone.utc)).days
+        return max(0, delta)
+    except Exception:
+        return 0
+
 def calcular_edad(f_nac: date) -> str:
     if not f_nac:
         return "-"
@@ -275,7 +167,6 @@ def generar_pdf_expediente(p: dict, notas: list, vacunas: list) -> bytes:
     pdf.set_auto_page_break(auto=True, margin=15)
     pdf.add_page()
 
-    # Encabezado
     pdf.set_fill_color(11, 57, 84)
     pdf.rect(0, 0, 210, 20, "F")
     pdf.set_y(5)
@@ -300,7 +191,6 @@ def generar_pdf_expediente(p: dict, notas: list, vacunas: list) -> bytes:
         pdf.set_font("Arial", "", 9)
         pdf.multi_cell(0, 5, limpiar_pdf(v))
 
-    # 1. Identificación
     bloque("1. IDENTIFICACIÓN")
     f_nac_obj = date.fromisoformat(p["fecha_nacimiento"]) if p.get("fecha_nacimiento") else None
     linea("Paciente", f"{p.get('nombre', '')} ({p.get('sexo', '-')})")
@@ -308,7 +198,6 @@ def generar_pdf_expediente(p: dict, notas: list, vacunas: list) -> bytes:
     linea("Tutor / Parentesco / Tel", f"{p.get('tutor', '-')} ({p.get('parentesco', '-')}) | {p.get('telefono', '-')}")
     linea("Domicilio", p.get("domicilio", "-"))
 
-    # 2. Historia Clínica
     hc = p.get("datos_hc") or {}
     bloque("2. HISTORIA CLÍNICA INICIAL")
     for k, label in [
@@ -322,7 +211,6 @@ def generar_pdf_expediente(p: dict, notas: list, vacunas: list) -> bytes:
         if hc.get(k):
             linea(label, hc.get(k))
 
-    # Somatometría y Signos Vitales iniciales en PDF
     som_sv = [
         f"Peso: {hc.get('hc_peso') or '-'} kg",
         f"Talla: {hc.get('hc_talla') or '-'} cm",
@@ -346,7 +234,6 @@ def generar_pdf_expediente(p: dict, notas: list, vacunas: list) -> bytes:
         if hc.get(k):
             linea(label, hc.get(k))
 
-    # 3. Notas de Evolución
     if notas:
         bloque("3. NOTAS DE EVOLUCIÓN / SEGUIMIENTO")
         for n in notas:
@@ -359,7 +246,6 @@ def generar_pdf_expediente(p: dict, notas: list, vacunas: list) -> bytes:
             linea("P", n.get("plan"))
             pdf.ln(1)
 
-    # 4. Vacunas
     if vacunas:
         bloque("4. ESQUEMA DE VACUNACIÓN")
         for v in vacunas:
@@ -382,7 +268,7 @@ if not st.session_state.user:
     st.markdown("""
         <div class="brand-bar">
             <div class="brand-title">ECE <span>Pediátrico</span></div>
-            <div class="brand-subtitle">Expediente Electrónico</div>
+            <div class="brand-subtitle">30 días gratis • $99 MXN/mes</div>
         </div>
     """, unsafe_allow_html=True)
 
@@ -400,10 +286,10 @@ if not st.session_state.user:
             except Exception as e:
                 st.error(f"No se pudo iniciar sesión: {e}")
     else:
-        if st.button("Registrarme", type="primary", use_container_width=True):
+        if st.button("Registrarme (30 días gratis)", type="primary", use_container_width=True):
             try:
                 res = supabase.auth.sign_up({"email": email, "password": password})
-                st.success("✅ Cuenta creada. Si Supabase pide confirmar correo, revísalo y luego inicia sesión.")
+                st.success("✅ Cuenta creada con 30 días de prueba gratis. Si Supabase pide confirmar correo, revísalo y luego inicia sesión.")
             except Exception as e:
                 st.error(f"Error al registrarse: {e}")
     st.markdown('</div>', unsafe_allow_html=True)
@@ -412,6 +298,7 @@ if not st.session_state.user:
 
 # --- USUARIO AUTENTICADO ---
 user_id = st.session_state.user.id
+user_email = st.session_state.user.email or ""
 
 st.markdown("""
     <div class="brand-bar">
@@ -419,6 +306,46 @@ st.markdown("""
         <div class="brand-subtitle">Expediente Electrónico</div>
     </div>
 """, unsafe_allow_html=True)
+
+# Verificar suscripción (con pase maestro para el administrador)
+es_admin = user_email.strip().lower() in [e for e in ADMIN_EMAILS if e]
+
+if es_admin:
+    sub = {"estatus": "activa", "plan": "maestra"}
+    estatus_sub = "activa"
+    dias_restantes = 9999
+    tiene_acceso = True
+else:
+    sub = obtener_o_crear_suscripcion(user_id, user_email)
+    estatus_sub = sub.get("estatus", "prueba")
+    dias_restantes = calcular_dias_restantes(sub.get("vigencia_hasta"))
+    tiene_acceso = (estatus_sub == "activa") or (estatus_sub == "prueba" and dias_restantes > 0)
+
+if not tiene_acceso:
+    st.markdown("""
+        <div class="card" style="text-align:center; padding: 2rem 1.2rem;">
+            <div class="card-title" style="border:none; font-size:1.25rem;">Tu prueba gratuita de 30 días ha finalizado</div>
+            <p style="color:#94a3b8; margin-bottom:1.2rem;">
+                Activa tu plan <strong>Pro</strong> por solo <strong>$99 MXN / mes</strong> para seguir gestionando tus expedientes pediátricos sin límite.
+            </p>
+        </div>
+    """, unsafe_allow_html=True)
+    st.link_button("💳 Suscribirme con Mercado Pago ($99 MXN/mes)", MP_LINK, type="primary", use_container_width=True)
+    if st.button("Cerrar sesión", use_container_width=True):
+        supabase.auth.sign_out()
+        st.session_state.user = None
+        st.session_state.paciente_activo = None
+        st.rerun()
+    st.stop()
+
+# Aviso discreto solo para usuarios en periodo de prueba (nunca para admin)
+if not es_admin and estatus_sub == "prueba":
+    st.markdown(f"""
+        <div class="trial-bar">
+            <span>🎁 Prueba gratis: te quedan <strong>{dias_restantes} días</strong></span>
+            <span>Plan Pro: <strong>$99 MXN/mes</strong></span>
+        </div>
+    """, unsafe_allow_html=True)
 
 # Menú compacto con botones
 n1, n2, n3 = st.columns(3)
@@ -447,11 +374,9 @@ if n6.button("Salir", use_container_width=True):
 
 seccion = st.session_state.seccion
 
-# Cargar pacientes del médico
 resp_pac = supabase.table("pacientes").select("*").eq("user_id", user_id).order("updated_at", desc=True).execute()
 pacientes = resp_pac.data or []
 
-# Franja con badges del paciente activo
 p_act = st.session_state.paciente_activo
 if p_act:
     f_nac_p = date.fromisoformat(p_act["fecha_nacimiento"]) if p_act.get("fecha_nacimiento") else None
@@ -493,7 +418,6 @@ if seccion == "👥 Mis Pacientes":
                 st.rerun()
     st.markdown('</div>', unsafe_allow_html=True)
 
-    # Editar o eliminar paciente activo
     if p_act:
         with st.expander(f"✏️ Editar o eliminar a {p_act['nombre']}"):
             e_nombre = st.text_input("Nombre completo *", value=p_act.get("nombre", ""), key="ed_nom")
@@ -566,6 +490,9 @@ if seccion == "👥 Mis Pacientes":
                     st.success("✅ Paciente creado y seleccionado.")
                     st.rerun()
 
+    if not es_admin and estatus_sub == "prueba":
+        st.link_button("💳 Activar Plan Pro ($99 MXN/mes) con Mercado Pago", MP_LINK, use_container_width=True)
+
 
 # ==========================================
 # 2. HISTORIA CLÍNICA
@@ -604,25 +531,12 @@ elif seccion == "📋 Historia Clínica":
 
         if st.button("💾 Guardar Historia Clínica", type="primary", use_container_width=True):
             nuevo_hc = {
-                "ahf": ahf,
-                "perinatales": perinatales,
-                "apnp": apnp,
-                "app": app,
-                "motivo": motivo,
-                "ipas": ipas,
-                "hc_peso": hc_peso,
-                "hc_talla": hc_talla,
-                "hc_pc": hc_pc,
-                "hc_temp": hc_temp,
-                "hc_fc": hc_fc,
-                "hc_fr": hc_fr,
-                "hc_ta": hc_ta,
-                "hc_sat": hc_sat,
-                "exploracion": exploracion,
-                "auxiliares": auxiliares,
-                "dx": dx,
-                "plan": plan,
-                "pronostico": pronostico,
+                "ahf": ahf, "perinatales": perinatales, "apnp": apnp, "app": app,
+                "motivo": motivo, "ipas": ipas,
+                "hc_peso": hc_peso, "hc_talla": hc_talla, "hc_pc": hc_pc, "hc_temp": hc_temp,
+                "hc_fc": hc_fc, "hc_fr": hc_fr, "hc_ta": hc_ta, "hc_sat": hc_sat,
+                "exploracion": exploracion, "auxiliares": auxiliares,
+                "dx": dx, "plan": plan, "pronostico": pronostico,
             }
             supabase.table("pacientes").update({"datos_hc": nuevo_hc}).eq("id", p_act["id"]).execute()
             st.session_state.paciente_activo["datos_hc"] = nuevo_hc
